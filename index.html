@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Banca Fintech Factory</title>
+<meta name="description" content="Formulário da banca final do Fintech Factory Develop, com notas por critério, cálculo automático e ranking.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eeee);--mut:light-dark(#5b6266,#9aa8aa);--rule:light-dark(#d9dddf,#26343a);--soft:light-dark(#f3f6f6,#132026);--tl:light-dark(#0b5d63,#4fc1c4);--tlsoft:light-dark(#e2efef,#14353a);--ok:light-dark(#1d6b3a,#62c48a);--warn:light-dark(#a35a00,#f0a64a);--bad:light-dark(#a3261c,#ff8a7e);--onTl:light-dark(#ffffff,#071012)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{border-bottom:2px solid var(--ink);padding-block:28px 0}
+.top{display:flex;justify-content:space-between;align-items:start;gap:16px;flex-wrap:wrap}
+h1{font:400 clamp(30px,4.4vw,46px)/1.05 "Libre Caslon Text",Georgia,serif;letter-spacing:-.02em;margin:0 0 6px}
+h2{font:400 26px/1.15 "Libre Caslon Text",Georgia,serif;margin:0 0 6px;letter-spacing:-.01em}
+h3{font-size:16px;margin:0}
+.sub{color:var(--mut);margin:0 0 18px;max-width:72ch}
+.me{font-size:14px;color:var(--mut);text-align:right}
+.me b{color:var(--ink)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{font:600 15px Inter,sans-serif;background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;color:var(--mut);cursor:pointer;min-height:44px}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--tl)}
+nav button:hover{color:var(--ink)}
+.note{margin:0 0 16px;padding:10px 14px;background:var(--soft);border-left:3px solid var(--warn);font-size:14px}
+.note.err{border-color:var(--bad)}
+main{padding-block:24px 64px}
+.login{max-width:440px;margin:40px auto;border:1px solid var(--rule);border-radius:8px;padding:28px}
+.login p{color:var(--mut);font-size:15px}
+.eval{display:grid;gap:28px;grid-template-columns:220px minmax(0,1fr) 280px;align-items:start}
+.list{position:sticky;top:12px;display:flex;flex-direction:column;gap:4px}
+.list .lab{font-size:13px;color:var(--mut);margin-bottom:4px}
+.st{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:6px;cursor:pointer;font-size:15px;min-height:44px}
+.st:hover{background:var(--soft)}.st[aria-current=true]{background:var(--tlsoft);font-weight:600}
+.st:focus-visible{outline:2px solid var(--tl)}
+.pill{font-size:12px;padding:2px 8px;border-radius:99px;white-space:nowrap;border:1px solid var(--rule);color:var(--mut);font-weight:500}
+.pill.done{background:var(--tl);color:var(--onTl);border-color:var(--tl)}
+.pill.part{color:var(--warn);border-color:currentColor}
+.who{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;padding-bottom:18px;border-bottom:1px solid var(--rule)}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+input[type=text],input[type=password],textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:9px 10px}
+input:focus,textarea:focus{outline:2px solid var(--tl);outline-offset:-1px}
+textarea{width:100%;resize:vertical;min-height:64px}
+.crit{padding:22px 0;border-bottom:1px solid var(--rule)}
+.crit .hd{display:flex;gap:12px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.crit .num{font:400 22px "Libre Caslon Text",serif;color:var(--tl);margin-right:6px}
+.crit .q{color:var(--mut);margin:4px 0 12px;font-size:15px}
+.w{font-size:13px;color:var(--mut)}
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.scale button{font:600 18px Inter,sans-serif;min-height:48px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+.scale button:hover{border-color:var(--tl)}
+.scale button[aria-pressed=true]{background:var(--tl);color:var(--onTl);border-color:var(--tl)}
+.scale button:focus-visible{outline:2px solid var(--tl);outline-offset:2px}
+.scale small{display:block;font:500 11px Inter,sans-serif;opacity:.8}
+.desc{margin:10px 0;padding:10px 12px;background:var(--soft);border-radius:6px;font-size:14px;min-height:44px}
+.desc b{color:var(--tl)}
+details.rub{font-size:14px;margin-bottom:10px}
+details.rub summary{cursor:pointer;color:var(--tl);font-weight:500}
+details.rub ol{margin:8px 0 0;padding-left:22px}details.rub li{margin-bottom:4px}
+.rec{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.rec button{font:500 15px Inter,sans-serif;padding:10px 16px;border:1px solid var(--rule);border-radius:99px;background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
+.rec button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tally{position:sticky;top:12px;border:1px solid var(--rule);border-radius:8px;padding:18px}
+.tally .big{font:400 64px/1 "Libre Caslon Text",serif;letter-spacing:-.03em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.tally .big span{font-size:20px;color:var(--mut)}
+.cap{font-size:13px;color:var(--mut)}
+.bars{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.bar .l{display:flex;justify-content:space-between;font-size:13px;gap:8px}
+.bar .t{height:10px;background:var(--soft);border-radius:2px;margin-top:4px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--tl);transition:width .3s}
+.saved{font-size:13px;color:var(--mut);margin-top:14px;min-height:20px}
+.saved.err{color:var(--bad)}
+.mobibar{display:none}
+.empty{padding:40px 24px;border:1px dashed var(--rule);border-radius:8px;text-align:center;color:var(--mut);grid-column:1/-1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin:18px 0 22px}
+.kpi{border-top:2px solid var(--ink);padding-top:8px}
+.kpi b{display:block;font:400 32px/1.1 "Libre Caslon Text",serif}
+.kpi span{font-size:13px;color:var(--mut)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--mut);border-bottom:2px solid var(--ink)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.rk{font:400 20px "Libre Caslon Text",serif;color:var(--mut)}
+.fin{display:flex;align-items:center;gap:8px;min-width:150px}
+.fin .t{flex:1;height:12px;background:var(--soft);position:relative;border-radius:2px}
+.fin .t i{position:absolute;inset:0 auto 0 0;background:var(--tl);border-radius:2px}
+.fin .t s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.fin b{font-size:16px;width:3.2em;text-align:right}
+.sts{font-size:13px;font-weight:600;white-space:nowrap}
+.sts.ok{color:var(--ok)}.sts.no{color:var(--bad)}.sts.wait{color:var(--mut)}
+.flag{display:inline-block;font-size:12px;color:var(--warn);font-weight:600}
+tr.det td{background:var(--soft);padding:12px 14px}
+.dl{font-size:14px}.dl p{margin:4px 0}
+.btn{font:600 15px Inter,sans-serif;padding:10px 16px;border-radius:6px;border:1px solid var(--tl);background:var(--tl);color:var(--onTl);cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
+.btn.ghost{background:var(--bg);color:var(--tl)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.method{font-size:14px;color:var(--mut);max-width:80ch;margin-top:26px;border-top:1px solid var(--rule);padding-top:14px}
+.method b{color:var(--ink)}
+.linkbtn{all:unset;cursor:pointer;color:var(--tl);font-weight:500;font-size:13px}
+.linkbtn:focus-visible{outline:2px solid var(--tl)}
+@media(max-width:1080px){.eval{grid-template-columns:200px minmax(0,1fr)}.tally{display:none}.mobibar{display:flex;position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);padding:10px 0;justify-content:space-between;align-items:center;gap:12px}.mobibar b{font:400 28px "Libre Caslon Text",serif}.mobibar .mini{display:flex;gap:3px;align-items:end;height:28px}.mobibar .mini i{width:12px;background:var(--tl);border-radius:1px}}
+@media(max-width:720px){.eval{grid-template-columns:minmax(0,1fr)}.list{position:static;flex-direction:row;flex-wrap:wrap}.list .lab{width:100%}.st{border:1px solid var(--rule);padding:8px 10px}.hide-s{display:none}.me{text-align:left}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.scale small{display:none}}
+@media(prefers-reduced-motion:reduce){.bar .t i{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Banca final · Fintech Factory Develop</h1>
+      <p class="sub">Edição Badesul · Pitch Day (Edital, item 17). Cada avaliador pontua de 1 a 5 os cinco critérios oficiais; a nota de 0 a 10 e o ranking da banca são calculados automaticamente.</p>
+    </div>
+    <div class="me" id="me" hidden></div>
+  </div>
+  <nav role="tablist" id="nav" hidden>
+    <button role="tab" aria-selected="true" data-v="av">Minha avaliação</button>
+    <button role="tab" aria-selected="false" data-v="co" id="tab-co" hidden>Consolidado da banca</button>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <div id="banner"></div>
+  <section id="v-login">
+    <form class="login" id="loginF">
+      <h2>Entrar na avaliação</h2>
+      <p>Use o código de acesso pessoal enviado pela coordenação da banca.</p>
+      <label class="f">Código de acesso<input type="text" id="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required></label>
+      <div class="row" style="margin-top:16px"><button class="btn" type="submit" id="entrar">Entrar</button><span class="w" id="loginMsg"></span></div>
+    </form>
+  </section>
+  <section id="v-av" hidden><div class="eval" id="evalGrid"></div></section>
+  <section id="v-co" hidden></section>
+</main>
+
+<script src="config.js"></script>
+<script>
+{
+const CONF=window.BANCA_CONFIG||{};
+const API=(CONF.API_URL||"").trim();
+const DEMO=!API;
+const CRIT=[
+ {k:"Cumprimento dos entregáveis de validação",q:"A startup avançou nas atividades e etapas de validação previstas no programa (Seção 8)?",r:[
+  "Poucos entregáveis realizados; sem registro ou evidência das etapas.",
+  "Parte dos entregáveis realizada de forma superficial ou fora do prazo.",
+  "A maioria dos entregáveis realizada; lacunas pontuais em uma ou duas etapas.",
+  "Todos os entregáveis realizados, com registros organizados; pequenas lacunas de profundidade.",
+  "Realização integral dos entregáveis da Seção 8, documentados, no prazo e indo além do mínimo."]},
+ {k:"Qualidade da evidência de cliente",q:"Há evidências consistentes de interação com clientes, testes, feedbacks e necessidades reais do mercado?",r:[
+  "Apenas hipóteses ou opiniões de pessoas próximas; nenhum contato estruturado com o público-alvo.",
+  "Poucas conversas, não estruturadas ou fora do perfil de cliente (ICP).",
+  "Entrevistas estruturadas com o ICP em volume razoável, com padrões de dor identificados.",
+  "Testes com o MVP: métricas de uso, conversão ou cartas de intenção (LOIs) de clientes reais.",
+  "Clientes pagantes ou pilotos ativos, dados recorrentes e evidência confiável, rastreável e quantificada."]},
+ {k:"Refino da proposta de valor",q:"Há clareza sobre o problema, a solução e o valor entregue, com evolução fundamentada nos dados do ciclo?",r:[
+  "Problema vago, solução genérica; nenhuma mudança ao longo do ciclo.",
+  "Problema claro, mas proposta pouco diferenciada e sem ligação com os dados coletados.",
+  "Problema, solução e público bem definidos; ajustes parciais com base no que foi aprendido.",
+  "Proposta claramente refinada pelos dados; diferencial competitivo e modelo de receita coerentes.",
+  "Pivôs ou ajustes justificados por evidência, ICP preciso, modelo de receita e caminho regulatório (Bacen/CVM, parceiros) claros."]},
+ {k:"Equipe",q:"A equipe demonstra capacidade técnica, competências complementares, engajamento e dedicação?",r:[
+  "Fundador isolado ou dedicação esporádica; lacunas críticas (tecnologia ou negócio).",
+  "Equipe incompleta, com dedicação parcial e baixa entrega no ciclo.",
+  "Competências complementares com lacunas pontuais; engajamento regular no programa.",
+  "Equipe multidisciplinar (negócio, tecnologia, finanças) e dedicação alta demonstrada nas entregas.",
+  "Equipe completa, inclusive em conformidade/regulatório, dedicação integral e histórico de execução comprovado."]},
+ {k:"Prontidão para o próximo estágio",q:"A startup demonstra maturidade e preparo para avançar rumo à tração e à escala?",r:[
+  "Sem MVP funcional e sem plano para o próximo estágio.",
+  "MVP em construção; plano de tração genérico.",
+  "MVP funcional, início de operação e plano de tração com metas definidas.",
+  "Operação iniciada com primeiras métricas de tração e noção de custo de aquisição e receita por cliente.",
+  "Operação rodando, unit economics iniciais, plano de captação e regulatório prontos para escalar."]}
+];
+const REC={sim:"Sim, indicar",ressalvas:"Com ressalvas",nao:"Não indicar"};
+const DEF={pesos:[20,20,20,20,20],limiar:7,minCrit:2.5,quorum:3,pesoAcomp:0};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(n,d=1)=>n==null||isNaN(n)?"–":Number(n).toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const r2=n=>n==null||isNaN(n)?"":Math.round(n*100)/100;
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+let codigo="",me=null,startups=[],cfg={...DEF},mine={},all=[],cur=null,view="av",openDet={};
+let pend=new Set(),saving=false,timer=null,savedAt=null,saveErr="";
+
+/* ---------- acesso à API (Google Apps Script) ou demonstração ---------- */
+async function api(acao,extra){
+  if(DEMO)return demoApi(acao,extra||{});
+  const r=await fetch(API,{method:"POST",body:JSON.stringify({acao,codigo,...(extra||{})})});
+  if(!r.ok)throw new Error("Servidor respondeu "+r.status);
+  const j=await r.json();
+  if(!j.ok)throw new Error(j.erro||"Erro desconhecido");
+  return j;
+}
+const demo={startups:[{id:"S1",nome:"Exemplo Pay",descricao:"Conta PJ para microempreendedores (exemplo)",acomp:8},{id:"S2",nome:"Exemplo Crédito",descricao:"Antecipação de recebíveis para o agro (exemplo)",acomp:null}],
+  aval:[{codigo:"B1",avaliador:"Avaliador exemplo 1",representa:"Badesul",sid:"S1",s:[5,4,4,4,4],c:["","","","",""],rec:"sim",obs:""},{codigo:"B1",avaliador:"Avaliador exemplo 1",representa:"Badesul",sid:"S2",s:[3,2,3,4,2],c:["","Poucas entrevistas com o ICP","","",""],rec:"nao",obs:""},{codigo:"B2",avaliador:"Avaliador exemplo 2",representa:"Investidor",sid:"S1",s:[4,4,5,3,4],c:["","","","",""],rec:"ressalvas",obs:""},{codigo:"B2",avaliador:"Avaliador exemplo 2",representa:"Investidor",sid:"S2",s:[3,3,3,3,3],c:["","","","",""],rec:"ressalvas",obs:""},{codigo:"B3",avaliador:"Avaliador exemplo 3",representa:"Tecnopuc",sid:"S1",s:[5,5,4,4,3],c:["","","","",""],rec:"sim",obs:""}]};
+function demoApi(acao,x){
+  if(acao==="entrar"){const m={};demo.aval.filter(a=>a.codigo==="DEMO").forEach(a=>m[a.sid]=a);return{ok:true,avaliador:{nome:"Coordenação (demonstração)",representa:"Capital Hub",admin:true},startups:demo.startups,config:DEF,minhas:m}}
+  if(acao==="salvar"){const i=demo.aval.findIndex(a=>a.codigo==="DEMO"&&a.sid===x.startupId);const row={codigo:"DEMO",avaliador:"Coordenação (demonstração)",representa:"Capital Hub",sid:x.startupId,s:x.s,c:x.c,rec:x.rec,obs:x.obs};if(i>=0)demo.aval[i]=row;else demo.aval.push(row);return{ok:true,salvoEm:new Date().toISOString()}}
+  if(acao==="consolidado")return{ok:true,startups:demo.startups,config:DEF,avaliacoes:JSON.parse(JSON.stringify(demo.aval))};
+}
+
+/* ---------- cálculo (mesma regra do Apps Script) ---------- */
+function pesos(){const p=(cfg.pesos||DEF.pesos).map(Number);return p.reduce((a,b)=>a+b,0)>0?p:DEF.pesos}
+function score(n){if(!n||!n.s||n.s.some(v=>!(v>=1&&v<=5)))return null;const w=pesos();let a=0,t=0;n.s.forEach((v,i)=>{a+=v*w[i];t+=w[i]});return a/t*2}
+function consolidate(){
+  const pa=Math.min(Math.max(+cfg.pesoAcomp||0,0),100)/100;
+  return startups.map(s=>{
+    const evs=all.filter(a=>a.sid===s.id).map(a=>({...a,sc:score(a)})).filter(a=>a.sc!=null);
+    const k=evs.length,banca=k?evs.reduce((x,a)=>x+a.sc,0)/k:null;
+    const sd=k>1?Math.sqrt(evs.reduce((x,a)=>x+(a.sc-banca)**2,0)/(k-1)):0;
+    const cm=CRIT.map((_,i)=>k?evs.reduce((x,a)=>x+a.s[i],0)/k:null);
+    const ac=s.acomp==null||s.acomp===""?null:+s.acomp;
+    const fin=banca==null?null:(ac!=null&&pa>0?banca*(1-pa)+ac*pa:banca);
+    const rc={sim:0,ressalvas:0,nao:0};evs.forEach(a=>{if(rc[a.rec]!=null)rc[a.rec]++});
+    let st="wait",lab=`Aguardando (${k}/${cfg.quorum})`;
+    if(k>=cfg.quorum){const m=Math.min(...cm);if(fin>=cfg.limiar&&m>=cfg.minCrit){st="ok";lab="Elegível para indicação"}else{st="no";lab=fin<cfg.limiar?"Abaixo da nota de corte":"Critério abaixo do mínimo"}}
+    return{s,evs,k,banca,sd,cm,ac,fin,rc,st,lab,div:sd>1.5};
+  }).sort((a,b)=>(b.fin??-1)-(a.fin??-1));
+}
+
+/* ---------- avaliação ---------- */
+function entry(sid){if(!mine[sid])mine[sid]={s:[0,0,0,0,0],c:["","","","",""],rec:"",obs:""};return mine[sid]}
+function stat(sid){const n=mine[sid];if(!n)return"";const k=n.s.filter(Boolean).length;return k===5&&n.rec?"done":k||n.rec?"part":""}
+function pillTxt(st){return st==="done"?"concluída":st==="part"?"em andamento":"pendente"}
+function renderEval(){
+  const g=$("evalGrid");
+  if(!startups.length){g.innerHTML=`<div class="empty">Nenhuma startup cadastrada ainda.${me&&me.admin?" Cadastre os projetos na aba <b>Startups</b> da planilha Google e entre de novo.":" A coordenação da banca vai cadastrar os projetos em breve."}</div>`;return}
+  if(!cur||!startups.find(s=>s.id===cur))cur=startups[0].id;
+  const s=startups.find(x=>x.id===cur),n=entry(cur),w=pesos(),tw=w.reduce((a,b)=>a+b,0);
+  const list=`<div class="list"><div class="lab">Startups (${startups.length})</div>${startups.map(x=>{const st=stat(x.id);return`<button class="st" data-sid="${esc(x.id)}" aria-current="${x.id===cur}"><span>${esc(x.nome)}</span><span class="pill ${st}">${pillTxt(st)}</span></button>`}).join("")}<button class="btn ghost" id="xlsMine" style="margin-top:14px">Baixar minhas notas (.xlsx)</button></div>`;
+  const crits=CRIT.map((c,i)=>`<div class="crit">
+    <div class="hd"><h3><span class="num">${i+1}</span>${esc(c.k)}</h3><span class="w">peso ${fmt(w[i]/tw*100,0)}%</span></div>
+    <p class="q">${esc(c.q)}</p>
+    <div class="scale" role="group" aria-label="Nota para ${esc(c.k)}">${[1,2,3,4,5].map(v=>`<button data-c="${i}" data-v="${v}" aria-pressed="${n.s[i]===v}">${v}<small>${["Insuficiente","Fraco","Adequado","Bom","Excelente"][v-1]}</small></button>`).join("")}</div>
+    <div class="desc">${n.s[i]?`<b>${n.s[i]} · </b>${esc(c.r[n.s[i]-1])}`:'<span style="color:var(--mut)">Selecione uma nota de 1 a 5.</span>'}</div>
+    <details class="rub"><summary>Ver a escala completa</summary><ol>${c.r.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></details>
+    <textarea data-com="${i}" placeholder="Justificativa ou evidência observada (opcional)">${esc(n.c[i])}</textarea>
+  </div>`).join("");
+  g.innerHTML=`${list}<div>
+    <div class="mobibar" id="mobibar"></div>
+    <div class="who"><div style="flex:1 1 240px"><h2>${esc(s.nome)}</h2>${s.descricao?`<div style="color:var(--mut);font-size:15px">${esc(s.descricao)}</div>`:""}</div></div>
+    ${crits}
+    <div class="crit"><h3>Recomendação para o Fintech Factory Scale</h3>
+      <p class="q">Sua posição individual. A indicação é mérito-condicionada e decidida pela banca (item 17.3).</p>
+      <div class="rec">${Object.entries(REC).map(([k,v])=>`<button data-rec="${k}" aria-pressed="${n.rec===k}">${v}</button>`).join("")}</div>
+      <textarea id="obs" placeholder="Comentário geral e recomendações à equipe (opcional)">${esc(n.obs)}</textarea>
+    </div>
+  </div>
+  <aside class="tally" id="tally"></aside>`;
+  renderTally();
+}
+function saveTxt(){return saveErr?saveErr:saving||pend.size?"Salvando…":savedAt?`Salvo na planilha às ${savedAt}`:DEMO?"Modo demonstração: nada é gravado.":""}
+function renderTally(){
+  const n=entry(cur),sc=score(n),k=n.s.filter(Boolean).length,sv=saveTxt();
+  const bars=CRIT.map((c,i)=>`<div class="bar"><div class="l"><span>${i+1}. ${esc(c.k.split(" ").slice(0,3).join(" "))}</span><b>${n.s[i]||"–"}</b></div><div class="t"><i style="width:${(n.s[i]||0)*20}%"></i></div></div>`).join("");
+  const retry=saveErr?` <button class="linkbtn" data-retry="1">Tentar de novo</button>`:"";
+  const t=$("tally");if(t)t.innerHTML=`<div class="cap">Nota desta avaliação</div><div class="big">${sc==null?"–":fmt(sc)}<span> / 10</span></div><div class="cap">${k}/5 critérios pontuados${n.rec?" · "+REC[n.rec]:""}</div><div class="bars">${bars}</div><div class="saved ${saveErr?"err":""}">${esc(sv)}${retry}</div>`;
+  const m=$("mobibar");if(m)m.innerHTML=`<div><div class="w" style="white-space:nowrap">Nota · ${k}/5 critérios</div><b>${sc==null?"–":fmt(sc)}</b> <span class="w">/ 10</span></div><div class="mini">${n.s.map(v=>`<i style="height:${Math.max(v*20,6)}%;opacity:${v?1:.25}"></i>`).join("")}</div><div class="w ${saveErr?"saved err":""}">${esc(sv)}${retry}</div>`;
+  document.querySelectorAll(".st").forEach(b=>{const st=stat(b.dataset.sid);const p=b.querySelector(".pill");p.className="pill "+st;p.textContent=pillTxt(st)});
+}
+function draftKey(){return"banca_rascunho_"+codigo}
+function queueSave(){
+  pend.add(cur);
+  const d=store.get(draftKey())||{};d[cur]=mine[cur];store.set(draftKey(),d);
+  clearTimeout(timer);timer=setTimeout(flush,1200);renderTally();
+}
+async function flush(){
+  if(saving||!pend.size)return;saving=true;
+  const sid=[...pend][0];pend.delete(sid);const n=mine[sid];
+  try{
+    await api("salvar",{startupId:sid,s:n.s,c:n.c,rec:n.rec,obs:n.obs});
+    savedAt=new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});saveErr="";
+    if(!pend.has(sid)){const d=store.get(draftKey())||{};delete d[sid];store.set(draftKey(),d)}
+  }catch(e){pend.add(sid);saveErr="Não foi possível salvar: "+e.message+". Suas notas ficam guardadas neste navegador."}
+  saving=false;renderTally();
+  if(pend.size&&!saveErr)flush();
+}
+window.addEventListener("beforeunload",e=>{if(pend.size||saving){e.preventDefault();e.returnValue=""}});
+$("v-av").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id==="xlsMine"){exportMine();return}
+  if(b.dataset.retry){saveErr="";renderTally();flush();return}
+  if(b.dataset.sid){cur=b.dataset.sid;renderEval();window.scrollTo({top:0});return}
+  if(b.dataset.c){const n=entry(cur),i=+b.dataset.c,v=+b.dataset.v;n.s[i]=n.s[i]===v?0:v;const pos=b.getBoundingClientRect().top;renderEval();const nb=document.querySelector(`.scale button[data-c="${i}"][data-v="${v}"]`);if(nb){window.scrollBy(0,nb.getBoundingClientRect().top-pos);nb.focus({preventScroll:true})}queueSave();return}
+  if(b.dataset.rec){const n=entry(cur);n.rec=n.rec===b.dataset.rec?"":b.dataset.rec;document.querySelectorAll("[data-rec]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.rec===n.rec));queueSave()}
+});
+$("v-av").addEventListener("input",e=>{
+  const t=e.target;if(t.dataset.com){entry(cur).c[+t.dataset.com]=t.value.slice(0,2000);queueSave()}
+  else if(t.id==="obs"){entry(cur).obs=t.value.slice(0,3000);queueSave()}
+});
+
+/* ---------- consolidado ---------- */
+async function loadCons(){
+  $("v-co").innerHTML='<div class="empty">Carregando avaliações da planilha…</div>';
+  try{const j=await api("consolidado");startups=j.startups;cfg={...DEF,...j.config};all=j.avaliacoes;renderCons()}
+  catch(e){$("v-co").innerHTML=`<div class="note err">Não foi possível carregar o consolidado: ${esc(e.message)}</div><button class="btn ghost" id="reload">Tentar de novo</button>`}
+}
+function renderCons(){
+  const rows=consolidate(),thr=cfg.limiar*10;
+  const avs=new Set(all.filter(a=>score(a)!=null).map(a=>a.codigo)).size,done=rows.reduce((a,r)=>a+r.k,0),eleg=rows.filter(r=>r.st==="ok").length;
+  $("v-co").innerHTML=`<h2>${eleg?`${eleg} de ${startups.length} startups elegíveis para indicação ao Scale`:"Consolidado da banca"}</h2>
+  <p class="sub">Ranking pela nota final, lido da planilha Google. Visível apenas à coordenação. A linha vertical marca a nota de corte (${fmt(cfg.limiar)}).</p>
+  <div class="kpis"><div class="kpi"><b>${avs}</b><span>avaliadores com notas</span></div><div class="kpi"><b>${done}</b><span>avaliações completas</span></div><div class="kpi"><b>${eleg}</b><span>elegíveis (indicativo)</span></div><div class="kpi"><b>${rows.filter(r=>r.div).length}</b><span>com divergência alta</span></div></div>
+  <div class="row" style="margin-bottom:14px"><button class="btn" id="xlsAll">Baixar ranking e avaliações (.xlsx)</button><button class="btn ghost" id="reload">Atualizar</button>${CONF.PLANILHA_URL&&/^https:\/\//.test(CONF.PLANILHA_URL)?`<a class="btn ghost" href="${esc(CONF.PLANILHA_URL)}" target="_blank" rel="noopener">Abrir planilha</a>`:""}<span class="w" id="xmsg"></span></div>
+  <div class="scroll"><table><thead><tr><th>#</th><th>Startup</th><th>Nota final</th>${CRIT.map((c,i)=>`<th class="n hide-s" title="${esc(c.k)}">C${i+1}</th>`).join("")}<th class="n">Aval.</th><th class="n hide-s">Desvio</th><th class="hide-s">Recomendações</th><th>Situação</th></tr></thead><tbody>
+  ${rows.map((r,i)=>`<tr><td class="rk">${r.k?i+1:"–"}</td><td><b>${esc(r.s.nome)}</b>${r.div?'<br><span class="flag">Divergência alta</span>':""}<br><button class="linkbtn" data-det="${esc(r.s.id)}">${openDet[r.s.id]?"Ocultar notas":"Ver notas individuais"}</button></td>
+  <td><div class="fin"><div class="t"><i style="width:${(r.fin||0)*10}%"></i><s style="left:${thr}%"></s></div><b>${fmt(r.fin)}</b></div>${r.ac!=null&&cfg.pesoAcomp>0?`<span class="w">banca ${fmt(r.banca)} · ciclo ${fmt(r.ac)}</span>`:""}</td>
+  ${r.cm.map(m=>`<td class="n hide-s" style="${m!=null&&m<cfg.minCrit?"color:var(--bad);font-weight:600":""}">${fmt(m)}</td>`).join("")}
+  <td class="n">${r.k}</td><td class="n hide-s">${r.k>1?fmt(r.sd):"–"}</td><td class="hide-s" style="white-space:nowrap">${r.rc.sim} sim · ${r.rc.ressalvas} ress. · ${r.rc.nao} não</td>
+  <td><span class="sts ${r.st}">${r.lab}</span></td></tr>
+  ${openDet[r.s.id]?`<tr class="det"><td colspan="${CRIT.length+7}">${r.evs.length?r.evs.map(e=>`<div class="dl" style="margin-bottom:12px"><p><b>${esc(e.avaliador||"Avaliador")}</b>${e.representa?" · "+esc(e.representa):""} · nota <b>${fmt(e.sc)}</b> · notas ${e.s.join(" / ")}${e.rec?" · "+REC[e.rec]:""}</p>${e.c.map((c,j)=>c?`<p><span class="w">C${j+1}:</span> ${esc(c)}</p>`:"").join("")}${e.obs?`<p><span class="w">Geral:</span> ${esc(e.obs)}</p>`:""}</div>`).join(""):'<span class="w">Nenhuma avaliação completa ainda.</span>'}</td></tr>`:""}`).join("")}
+  </tbody></table></div>
+  <div class="method"><b>Como a nota é calculada.</b> Cada critério recebe nota de 1 a 5. Nota da avaliação = média ponderada das cinco notas × 2 (escala 0–10, pesos atuais ${pesos().join(" / ")}). Nota da banca = média das avaliações completas. ${cfg.pesoAcomp>0?`Nota final = ${100-cfg.pesoAcomp}% banca + ${cfg.pesoAcomp}% desempenho no ciclo (quando informado). `:""}<b>Elegível</b> quando há ao menos ${cfg.quorum} avaliações, nota final ≥ ${fmt(cfg.limiar)} e nenhum critério com média abaixo de ${fmt(cfg.minCrit)}. <b>Divergência alta</b>: desvio-padrão entre avaliadores acima de 1,5 ponto. A situação é indicativa; a indicação ao Scale é deliberação da banca (item 17.3). Startups, avaliadores, pesos e regras são editados na planilha Google.</div>`;
+}
+$("v-co").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.det){openDet[b.dataset.det]=!openDet[b.dataset.det];renderCons()}
+  else if(b.id==="reload")loadCons();
+  else if(b.id==="xlsAll")exportAll();
+});
+
+/* ---------- Excel ---------- */
+let xlsxP=null;
+function loadXLSX(){
+  if(window.XLSX)return Promise.resolve(window.XLSX);
+  if(!xlsxP)xlsxP=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=()=>ok(window.XLSX);s.onerror=()=>{xlsxP=null;no(new Error("não foi possível carregar a biblioteca de Excel"))};document.head.appendChild(s)});
+  return xlsxP;
+}
+function sheet(X,rows,widths){const ws=X.utils.aoa_to_sheet(rows);ws["!cols"]=widths.map(w=>({wch:w}));return ws}
+const hoje=()=>new Date().toISOString().slice(0,10);
+async function exportAll(){
+  const m=$("xmsg");m.textContent="Gerando arquivo…";
+  try{
+    const X=await loadXLSX(),rows=consolidate(),wb=X.utils.book_new();
+    X.utils.book_append_sheet(wb,sheet(X,[["Posição","Startup","Nota final","Nota da banca","Nota do ciclo",...CRIT.map((c,i)=>`C${i+1} ${c.k}`),"Avaliações","Desvio-padrão","Sim","Com ressalvas","Não","Situação","Divergência alta"],
+      ...rows.map((r,i)=>[r.k?i+1:"",r.s.nome,r2(r.fin),r2(r.banca),r.ac??"",...r.cm.map(r2),r.k,r.k>1?r2(r.sd):"",r.rc.sim,r.rc.ressalvas,r.rc.nao,r.lab,r.div?"Sim":""])],[8,28,10,12,12,14,14,14,14,14,11,13,6,13,6,26,15]),"Ranking");
+    const det=[["Startup","Avaliador","Representa","Nota (0-10)",...CRIT.map((c,i)=>`C${i+1}`),"Recomendação",...CRIT.map((c,i)=>`Comentário C${i+1}`),"Comentário geral"]];
+    rows.forEach(r=>r.evs.forEach(e=>det.push([r.s.nome,e.avaliador,e.representa,r2(e.sc),...e.s,REC[e.rec]||"",...e.c,e.obs])));
+    X.utils.book_append_sheet(wb,sheet(X,det,[24,24,20,11,5,5,5,5,5,15,40,40,40,40,40,50]),"Avaliações");
+    X.utils.book_append_sheet(wb,sheet(X,[["Regra","Valor"],...CRIT.map((c,i)=>[`Peso C${i+1}: ${c.k} (%)`,pesos()[i]]),["Nota de corte (0-10)",cfg.limiar],["Média mínima por critério (1-5)",cfg.minCrit],["Mínimo de avaliações",cfg.quorum],["Peso do desempenho no ciclo (%)",cfg.pesoAcomp],["Gerado em",new Date().toLocaleString("pt-BR")]],[52,14]),"Regras");
+    X.writeFile(wb,`banca-fintech-ranking-${hoje()}.xlsx`);m.textContent="";
+  }catch(e){m.textContent="Falha ao gerar o Excel: "+e.message}
+}
+async function exportMine(){
+  try{
+    const X=await loadXLSX(),wb=X.utils.book_new();
+    const rows=[["Startup","Nota (0-10)",...CRIT.map((c,i)=>`C${i+1} ${c.k}`),"Recomendação",...CRIT.map((c,i)=>`Comentário C${i+1}`),"Comentário geral"]];
+    startups.forEach(s=>{const n=mine[s.id];if(n)rows.push([s.nome,r2(score(n)),...n.s.map(v=>v||""),REC[n.rec]||"",...n.c,n.obs])});
+    X.utils.book_append_sheet(wb,sheet(X,rows,[26,11,14,14,14,14,14,15,40,40,40,40,40,50]),"Minhas avaliações");
+    X.writeFile(wb,`minhas-avaliacoes-${hoje()}.xlsx`);
+  }catch(e){saveErr="Falha ao gerar o Excel: "+e.message;renderTally()}
+}
+
+/* ---------- navegação e login ---------- */
+$("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;view=b.dataset.v;show()});
+function show(){
+  document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===view));
+  $("v-av").hidden=view!=="av";$("v-co").hidden=view!=="co";
+  if(view==="av")renderEval();else loadCons();
+}
+async function entrar(c){
+  codigo=c.trim().toUpperCase();const msg=$("loginMsg"),btn=$("entrar");
+  msg.textContent="Verificando…";btn.disabled=true;
+  try{
+    const j=await api("entrar");
+    me=j.avaliador;startups=j.startups||[];cfg={...DEF,...j.config};mine=j.minhas||{};
+    const d=store.get(draftKey())||{};Object.keys(d).forEach(sid=>{if(startups.find(s=>s.id===sid)){mine[sid]=d[sid];pend.add(sid)}});
+    if(!DEMO)store.set("banca_codigo",codigo);
+    $("v-login").hidden=true;$("nav").hidden=false;$("tab-co").hidden=!me.admin;
+    $("me").hidden=false;$("me").innerHTML=`<b>${esc(me.nome)}</b><br>${esc(me.representa||"")}<br><button class="linkbtn" id="sair">Sair</button>`;
+    view="av";show();
+    if(pend.size)flush();
+  }catch(e){msg.textContent=e.message;if(!DEMO)store.del("banca_codigo")}
+  btn.disabled=false;
+}
+$("me").addEventListener("click",e=>{if(e.target.id==="sair"){if(pend.size&&!confirmSair())return;store.del("banca_codigo");location.reload()}});
+let sairArmado=false;
+function confirmSair(){if(sairArmado)return true;sairArmado=true;$("banner").innerHTML='<div class="note">Há notas ainda não salvas na planilha. Clique em Sair de novo para sair mesmo assim (elas continuam guardadas neste navegador).</div>';return false}
+$("loginF").addEventListener("submit",e=>{e.preventDefault();entrar($("codigo").value)});
+
+if(DEMO){
+  $("banner").innerHTML='<div class="note">Modo demonstração: o site ainda não está ligado à planilha Google (preencha API_URL em config.js). Os dados são exemplos e nada é gravado.</div>';
+  entrar("DEMO");
+}else{const c=store.get("banca_codigo");if(c){$("codigo").value=c;entrar(c)}}
+}
+</script>
+</body>
+</html>
