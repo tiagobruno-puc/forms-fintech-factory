@@ -32,12 +32,16 @@ A situação é indicativa. A indicação ao Fintech Factory Scale é deliberaç
 
 ## Instalação (cerca de 10 minutos)
 
+Enquanto `API_URL` estiver vazia em `config.js`, o site fica em **modo demonstração**. Para sair dele, siga os passos abaixo.
+
 ### 1. Planilha e script
 
 1. Crie uma planilha nova no Google Planilhas (por exemplo, "Banca Fintech Factory 2026").
-2. Abra **Extensões > Apps Script**, apague o conteúdo de `Código.gs` e cole todo o arquivo [`apps-script/Code.gs`](apps-script/Code.gs). Salve.
-3. No seletor de funções, escolha `configurar` e clique em **Executar**. Autorize o acesso quando o Google pedir.
-4. Volte à planilha. Foram criadas as abas **Startups**, **Avaliadores**, **Avaliacoes**, **Ranking** e **Config**. O código de acesso da coordenação está na aba **Avaliadores**.
+2. Abra **Extensões > Apps Script**, apague o conteúdo de `Código.gs`, cole todo o arquivo [`apps-script/Code.gs`](apps-script/Code.gs) e salve.
+3. Volte à aba da planilha e **recarregue a página**. Aparece o menu **Banca**.
+4. Use **Banca > Configurar planilha (primeira vez)** e autorize o acesso quando o Google pedir. Se o menu não fizer nada na primeira vez (só pediu autorização), clique de novo.
+5. Quando pedir, digite o **token da coordenação**. Ele fica guardado nas propriedades do script, fora da planilha e fora deste repositório. Para trocar depois: **Banca > Definir token da coordenação**.
+6. Foram criadas as abas **Startups**, **Avaliacoes**, **Ranking** e **Config**.
 
 ### 2. Publicar o script como App da Web
 
@@ -45,11 +49,11 @@ A situação é indicativa. A indicação ao Fintech Factory Scale é deliberaç
 2. **Executar como:** Eu. **Quem pode acessar:** Qualquer pessoa.
 3. Clique em **Implantar** e copie a URL que termina em `/exec`.
 
-Se mudar o código depois, use **Implantar > Gerenciar implantações > editar > Nova versão** para manter a mesma URL.
+Se mudar o código depois, use **Implantar > Gerenciar implantações > editar (lápis) > Versão: Nova versão** para manter a mesma URL.
 
 ### 3. Ligar o site à planilha
 
-Edite `config.js` neste repositório:
+Edite `config.js` neste repositório (pelo GitHub, ícone de lápis):
 
 ```js
 window.BANCA_CONFIG = {
@@ -58,22 +62,21 @@ window.BANCA_CONFIG = {
 };
 ```
 
-`PLANILHA_URL` é opcional e só gera um botão "Abrir planilha" para a coordenação. A planilha continua privada: só quem você compartilhar no Google consegue abri-la.
+`PLANILHA_URL` é opcional e só gera um botão "Abrir planilha" para a coordenação. A planilha continua privada.
 
 ### 4. Publicar no GitHub Pages
 
-Em **Settings > Pages** do repositório, escolha *Deploy from a branch*, a branch `main` e a pasta `/ (root)`. O endereço fica assim: `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`.
+Em **Settings > Pages**, escolha *Deploy from a branch*, a branch `main` e a pasta `/ (root)`.
 
-### 5. Cadastrar startups e avaliadores
+## Uso
 
-- **Startups:** preencha só o **Nome** e, se quiser, a **Descrição**. O ID é criado sozinho. A coluna **Nota do ciclo** é opcional (0 a 10).
-- **Avaliadores:** preencha **Nome**, **Representa** (Capital Hub, Tecnopuc, Badesul, Especialista de mercado ou Investidor) e **Coordenação** (SIM só para quem deve ver o consolidado). Depois use o menu **Banca > Gerar códigos para avaliadores sem código**.
-- Envie a cada avaliador o link do site e o código pessoal dele.
+- **Avaliadores** entram com **nome completo** e **empresa/organização**. Usando o mesmo nome e empresa (maiúsculas e acentos não importam), voltam às próprias notas em qualquer aparelho.
+- **Coordenação** entra em *Acesso da coordenação* com o token. Ela vê o **Consolidado da banca** (ranking, notas individuais, download em Excel) e a aba **Configurar**, onde cadastra e remove soluções, informa a nota do ciclo e altera pesos e regras. Tudo é gravado na planilha.
 
 ## Segurança e privacidade
 
-- Cada avaliador entra com um código pessoal de 6 caracteres e só vê e edita as próprias notas. O consolidado e o ranking só aparecem para quem tem **Coordenação = SIM**.
-- Trate os códigos como senhas. Para revogar um acesso, apague o código na aba Avaliadores.
+- O token da coordenação nunca fica no site nem no repositório: só o script da planilha o conhece. Depois de 15 tentativas erradas, o acesso por token fica bloqueado por 10 minutos.
+- O login dos avaliadores é por nome e empresa, sem senha. Alguém que digite exatamente o nome e a empresa de outro avaliador consegue ver e alterar as notas dele. Para uma banca fechada isso costuma bastar; se precisar de mais controle, dá para voltar ao modelo de códigos individuais.
 - As notas ficam na sua conta Google. O site no GitHub não guarda nenhum dado, só a página.
 - Enquanto a planilha não responde, as notas ficam guardadas no navegador do avaliador e são reenviadas na próxima tentativa.
 

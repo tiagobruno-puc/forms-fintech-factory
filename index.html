@@ -141,6 +141,18 @@ tr.det td{background:var(--soft);padding:12px 14px}
 @media(max-width:720px){.eval{grid-template-columns:minmax(0,1fr)}.list{position:static;flex-direction:row;flex-wrap:wrap}.list .lab{width:100%}.hide-s{display:none}.me{text-align:left;flex-basis:100%}.bar-top>span{display:none}.hero{padding-block:20px}.hero .ff{width:130px}.logos img{height:20px}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.scale small{display:none}}
 @media(prefers-reduced-motion:reduce){.bar .t i{transition:none}}
+.login .adm{margin-top:24px;border-top:1px solid var(--rule);padding-top:14px}
+.login .adm summary{cursor:pointer;font:600 13px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--hl)}
+.login .adm form{margin-top:12px}
+.login input{width:100%}
+input[type=password],input[type=number]{font:16px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--rule);padding:9px 10px;border-radius:0}
+.numin{width:96px;text-align:right}
+.cfg{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
+.cfg .pane{background:var(--card);padding:22px clamp(16px,3vw,28px)}
+.cfg .sub{color:var(--mut);font-size:15px;margin:0 0 16px}
+.wts{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;font-size:15px}
+.btn.danger{background:var(--card);color:var(--bad);border:2px solid var(--bad);clip-path:none;padding:8px 12px;min-height:40px}
+@media(max-width:900px){.cfg{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -155,24 +167,34 @@ tr.det td{background:var(--soft);padding:12px 14px}
     </div>
     <div class="me" id="me" hidden></div>
   </div>
-  <nav role="tablist" id="nav" hidden>
-    <button role="tab" aria-selected="true" data-v="av">Minha avaliação</button>
-    <button role="tab" aria-selected="false" data-v="co" id="tab-co" hidden>Consolidado da banca</button>
-  </nav>
+  <nav role="tablist" id="nav" hidden></nav>
 </div></header>
 
 <main class="wrap">
   <div id="banner"></div>
   <section id="v-login">
-    <form class="login" id="loginF">
-      <h2>Entrar na avaliação</h2>
-      <p>Use o código de acesso pessoal enviado pela coordenação da banca.</p>
-      <label class="f">Código de acesso<input type="text" id="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required></label>
-      <div class="row" style="margin-top:16px"><button class="btn" type="submit" id="entrar">Entrar</button><span class="w" id="loginMsg"></span></div>
-    </form>
+    <div class="login">
+      <form id="loginF" autocomplete="on">
+        <h2>Entrar na avaliação</h2>
+        <p>Informe seu nome e a empresa ou organização que você representa na banca.</p>
+        <label class="f">Nome completo<input type="text" id="lNome" autocomplete="name" maxlength="100" required></label>
+        <label class="f" style="margin-top:12px">Empresa / organização<input type="text" id="lEmpresa" list="orgs" autocomplete="organization" maxlength="100" required></label>
+        <datalist id="orgs"><option value="Badesul"><option value="Tecnopuc"><option value="Capital Hub"><option value="Investidor"><option value="Especialista de mercado"></datalist>
+        <p class="w" style="margin:12px 0 0">Use sempre o mesmo nome e empresa para voltar às suas notas, inclusive em outro aparelho.</p>
+        <div class="row" style="margin-top:16px"><button class="btn" type="submit" id="entrar">Entrar</button><span class="w" id="loginMsg" role="status"></span></div>
+      </form>
+      <details class="adm" id="admBox">
+        <summary>Acesso da coordenação</summary>
+        <form id="admF">
+          <label class="f">Token de acesso<input type="password" id="lToken" autocomplete="current-password" maxlength="100" required></label>
+          <div class="row" style="margin-top:12px"><button class="btn ghost" type="submit" id="entrarAdm">Entrar como coordenação</button><span class="w" id="admMsg" role="status"></span></div>
+        </form>
+      </details>
+    </div>
   </section>
   <section id="v-av" hidden><div class="eval" id="evalGrid"></div></section>
   <section id="v-co" hidden></section>
+  <section id="v-cf" hidden></section>
 </main>
 
 <script src="config.js"></script>
@@ -219,26 +241,39 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=(n,d=1)=>n==null||isNaN(n)?"–":Number(n).toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d});
 const r2=n=>n==null||isNaN(n)?"":Math.round(n*100)/100;
-const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const store={get(k,s){try{return JSON.parse((s?sessionStorage:localStorage).getItem(k))}catch(e){return null}},set(k,v,s){try{(s?sessionStorage:localStorage).setItem(k,JSON.stringify(v))}catch(e){}},del(k,s){try{(s?sessionStorage:localStorage).removeItem(k)}catch(e){}}};
+const norm=s=>String(s||"").replace(/\s+/g," ").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
 
-let codigo="",me=null,startups=[],cfg={...DEF},mine={},all=[],cur=null,view="av",openDet={};
+let modo="",ident=null,token="",startups=[],cfg={...DEF},mine={},all=[],cur=null,view="av",openDet={};
 let pend=new Set(),saving=false,timer=null,savedAt=null,saveErr="";
 
 /* ---------- acesso à API (Google Apps Script) ou demonstração ---------- */
 async function api(acao,extra){
-  if(DEMO)return demoApi(acao,extra||{});
-  const r=await fetch(API,{method:"POST",body:JSON.stringify({acao,codigo,...(extra||{})})});
+  const body={acao,...(modo==="admin"?{token}:ident||{}),...(extra||{})};
+  if(DEMO)return demoApi(body);
+  const r=await fetch(API,{method:"POST",body:JSON.stringify(body)});
   if(!r.ok)throw new Error("Servidor respondeu "+r.status);
   const j=await r.json();
   if(!j.ok)throw new Error(j.erro||"Erro desconhecido");
   return j;
 }
-const demo={startups:[{id:"S1",nome:"Exemplo Pay",descricao:"Conta PJ para microempreendedores (exemplo)",acomp:8},{id:"S2",nome:"Exemplo Crédito",descricao:"Antecipação de recebíveis para o agro (exemplo)",acomp:null}],
-  aval:[{codigo:"B1",avaliador:"Avaliador exemplo 1",representa:"Badesul",sid:"S1",s:[5,4,4,4,4],c:["","","","",""],rec:"sim",obs:""},{codigo:"B1",avaliador:"Avaliador exemplo 1",representa:"Badesul",sid:"S2",s:[3,2,3,4,2],c:["","Poucas entrevistas com o ICP","","",""],rec:"nao",obs:""},{codigo:"B2",avaliador:"Avaliador exemplo 2",representa:"Investidor",sid:"S1",s:[4,4,5,3,4],c:["","","","",""],rec:"ressalvas",obs:""},{codigo:"B2",avaliador:"Avaliador exemplo 2",representa:"Investidor",sid:"S2",s:[3,3,3,3,3],c:["","","","",""],rec:"ressalvas",obs:""},{codigo:"B3",avaliador:"Avaliador exemplo 3",representa:"Tecnopuc",sid:"S1",s:[5,5,4,4,3],c:["","","","",""],rec:"sim",obs:""}]};
-function demoApi(acao,x){
-  if(acao==="entrar"){const m={};demo.aval.filter(a=>a.codigo==="DEMO").forEach(a=>m[a.sid]=a);return{ok:true,avaliador:{nome:"Coordenação (demonstração)",representa:"Capital Hub",admin:true},startups:demo.startups,config:DEF,minhas:m}}
-  if(acao==="salvar"){const i=demo.aval.findIndex(a=>a.codigo==="DEMO"&&a.sid===x.startupId);const row={codigo:"DEMO",avaliador:"Coordenação (demonstração)",representa:"Capital Hub",sid:x.startupId,s:x.s,c:x.c,rec:x.rec,obs:x.obs};if(i>=0)demo.aval[i]=row;else demo.aval.push(row);return{ok:true,salvoEm:new Date().toISOString()}}
-  if(acao==="consolidado")return{ok:true,startups:demo.startups,config:DEF,avaliacoes:JSON.parse(JSON.stringify(demo.aval))};
+const demo={startups:[{id:"S1",nome:"Exemplo Pay",descricao:"Conta PJ para microempreendedores (exemplo)",acomp:8},{id:"S2",nome:"Exemplo Crédito",descricao:"Antecipação de recebíveis para o agro (exemplo)",acomp:null}],config:{...DEF},
+  aval:[{id:"a1",avaliador:"Avaliador exemplo 1",empresa:"Badesul",sid:"S1",s:[5,4,4,4,4],c:["","","","",""],rec:"sim",obs:""},{id:"a1",avaliador:"Avaliador exemplo 1",empresa:"Badesul",sid:"S2",s:[3,2,3,4,2],c:["","Poucas entrevistas com o ICP","","",""],rec:"nao",obs:""},{id:"a2",avaliador:"Avaliador exemplo 2",empresa:"Investidor",sid:"S1",s:[4,4,5,3,4],c:["","","","",""],rec:"ressalvas",obs:""},{id:"a2",avaliador:"Avaliador exemplo 2",empresa:"Investidor",sid:"S2",s:[3,3,3,3,3],c:["","","","",""],rec:"ressalvas",obs:""},{id:"a3",avaliador:"Avaliador exemplo 3",empresa:"Tecnopuc",sid:"S1",s:[5,5,4,4,3],c:["","","","",""],rec:"sim",obs:""}]};
+function demoApi(x){
+  const cp=o=>JSON.parse(JSON.stringify(o)),dados=()=>({ok:true,startups:cp(demo.startups),config:cp(demo.config),avaliacoes:cp(demo.aval)});
+  if(x.acao==="entrar"||x.acao==="salvar"){
+    if(norm(x.nome).length<3)throw new Error("Informe seu nome completo.");
+    if(norm(x.empresa).length<2)throw new Error("Informe a empresa ou organização que você representa.");
+    const id=norm(x.nome)+"|"+norm(x.empresa);
+    if(x.acao==="entrar"){const m={};demo.aval.filter(a=>a.id===id).forEach(a=>m[a.sid]=cp(a));return{ok:true,avaliador:{nome:x.nome.trim(),empresa:x.empresa.trim()},startups:cp(demo.startups),config:cp(demo.config),minhas:m}}
+    const i=demo.aval.findIndex(a=>a.id===id&&a.sid===x.startupId),row={id,avaliador:x.nome,empresa:x.empresa,sid:x.startupId,s:x.s,c:x.c,rec:x.rec,obs:x.obs};
+    if(i>=0)demo.aval[i]=row;else demo.aval.push(row);return{ok:true,salvoEm:new Date().toISOString()}}
+  if(!x.token)throw new Error("Token de acesso inválido.");
+  if(x.acao==="admin_startup_add"){if(!String(x.nome||"").trim())throw new Error("Informe o nome da startup.");demo.startups.push({id:"S"+Date.now(),nome:x.nome.trim(),descricao:(x.descricao||"").trim(),acomp:null})}
+  if(x.acao==="admin_startup_del")demo.startups=demo.startups.filter(s=>s.id!==x.id);
+  if(x.acao==="admin_startup_ciclo"){const s=demo.startups.find(s=>s.id===x.id);if(s)s.acomp=x.acomp===""||x.acomp==null?null:+x.acomp}
+  if(x.acao==="admin_config")demo.config={...x.config};
+  return dados();
 }
 
 /* ---------- cálculo (mesma regra do Apps Script) ---------- */
@@ -266,7 +301,7 @@ function stat(sid){const n=mine[sid];if(!n)return"";const k=n.s.filter(Boolean).
 function pillTxt(st){return st==="done"?"concluída":st==="part"?"em andamento":"pendente"}
 function renderEval(){
   const g=$("evalGrid");
-  if(!startups.length){g.innerHTML=`<div class="empty">Nenhuma startup cadastrada ainda.${me&&me.admin?" Cadastre as soluções na aba <b>Startups</b> da planilha Google e entre de novo.":" A coordenação da banca vai cadastrar as soluções em breve."}</div>`;return}
+  if(!startups.length){g.innerHTML='<div class="empty">Nenhuma solução cadastrada ainda. A coordenação da banca vai cadastrar as soluções em breve.</div>';return}
   if(!cur||!startups.find(s=>s.id===cur))cur=startups[0].id;
   const s=startups.find(x=>x.id===cur),n=entry(cur),w=pesos(),tw=w.reduce((a,b)=>a+b,0);
   const list=`<div class="list"><div class="lab">Startups (${startups.length})</div>${startups.map(x=>{const st=stat(x.id);return`<button class="st" data-sid="${esc(x.id)}" aria-current="${x.id===cur}"><span>${esc(x.nome)}</span><span class="pill ${st}">${pillTxt(st)}</span></button>`}).join("")}<button class="btn ghost" id="xlsMine" style="margin-top:14px">Baixar minhas notas (.xlsx)</button></div>`;
@@ -291,7 +326,7 @@ function renderEval(){
   <aside class="tally" id="tally"></aside>`;
   renderTally();
 }
-function saveTxt(){return saveErr?saveErr:saving||pend.size?"Salvando…":savedAt?`Salvo na planilha às ${savedAt}`:DEMO?"Modo demonstração: nada é gravado.":""}
+function saveTxt(){return saveErr?saveErr:saving||pend.size?"Salvando…":savedAt?(DEMO?`Salvo (demonstração) às ${savedAt}`:`Salvo na planilha às ${savedAt}`):DEMO?"Modo demonstração: nada é gravado de verdade.":""}
 function renderTally(){
   const n=entry(cur),sc=score(n),k=n.s.filter(Boolean).length,sv=saveTxt();
   const bars=CRIT.map((c,i)=>`<div class="bar"><div class="l"><span>${i+1}. ${esc(c.k.split(" ").slice(0,3).join(" "))}</span><b>${n.s[i]||"–"}</b></div><div class="t"><i style="width:${(n.s[i]||0)*20}%"></i></div></div>`).join("");
@@ -300,7 +335,7 @@ function renderTally(){
   const m=$("mobibar");if(m)m.innerHTML=`<div><div class="w" style="white-space:nowrap">Nota · ${k}/5 critérios</div><b>${sc==null?"–":fmt(sc)}</b> <span class="w">/ 10</span></div><div class="mini">${n.s.map(v=>`<i style="height:${Math.max(v*20,6)}%;opacity:${v?1:.25}"></i>`).join("")}</div><div class="w ${saveErr?"saved err":""}">${esc(sv)}${retry}</div>`;
   document.querySelectorAll(".st").forEach(b=>{const st=stat(b.dataset.sid);const p=b.querySelector(".pill");p.className="pill "+st;p.textContent=pillTxt(st)});
 }
-function draftKey(){return"banca_rascunho_"+codigo}
+function draftKey(){return"banca_rascunho_"+(ident?norm(ident.nome)+"|"+norm(ident.empresa):"")}
 function queueSave(){
   pend.add(cur);
   const d=store.get(draftKey())||{};d[cur]=mine[cur];store.set(draftKey(),d);
@@ -331,34 +366,77 @@ $("v-av").addEventListener("input",e=>{
   else if(t.id==="obs"){entry(cur).obs=t.value.slice(0,3000);queueSave()}
 });
 
-/* ---------- consolidado ---------- */
-async function loadCons(){
-  $("v-co").innerHTML='<div class="empty">Carregando avaliações da planilha…</div>';
-  try{const j=await api("consolidado");startups=j.startups;cfg={...DEF,...j.config};all=j.avaliacoes;renderCons()}
-  catch(e){$("v-co").innerHTML=`<div class="note err">Não foi possível carregar o consolidado: ${esc(e.message)}</div><button class="btn ghost" id="reload">Tentar de novo</button>`}
+/* ---------- consolidado (coordenação) ---------- */
+function aplicar(j){startups=j.startups||[];cfg={...DEF,...j.config};all=j.avaliacoes||[]}
+async function loadAdmin(){
+  const box=$("v-"+view);box.innerHTML='<div class="empty">Carregando dados da planilha…</div>';
+  try{aplicar(await api("admin_dados"));render()}
+  catch(e){box.innerHTML=`<div class="note err">Não foi possível carregar: ${esc(e.message)}</div><button class="btn ghost" data-reload="1">Tentar de novo</button>`}
 }
 function renderCons(){
   const rows=consolidate(),thr=cfg.limiar*10;
-  const avs=new Set(all.filter(a=>score(a)!=null).map(a=>a.codigo)).size,done=rows.reduce((a,r)=>a+r.k,0),eleg=rows.filter(r=>r.st==="ok").length;
-  $("v-co").innerHTML=`<h2>${eleg?`${eleg} de ${startups.length} startups elegíveis para indicação ao Scale`:"Consolidado da banca"}</h2>
-  <p class="sub">Ranking pela nota final, lido da planilha Google. Visível apenas à coordenação. A linha vertical marca a nota de corte (${fmt(cfg.limiar)}).</p>
+  const avs=new Set(all.filter(a=>score(a)!=null).map(a=>a.id)).size,done=rows.reduce((a,r)=>a+r.k,0),eleg=rows.filter(r=>r.st==="ok").length;
+  $("v-co").innerHTML=`<h2>${eleg?`${eleg} de ${startups.length} soluções elegíveis para indicação ao Scale`:"Consolidado da banca"}</h2>
+  <p class="sub">Ranking pela nota final. Visível apenas à coordenação. A linha vertical marca a nota de corte (${fmt(cfg.limiar)}).</p>
   <div class="kpis"><div class="kpi"><b>${avs}</b><span>avaliadores com notas</span></div><div class="kpi"><b>${done}</b><span>avaliações completas</span></div><div class="kpi"><b>${eleg}</b><span>elegíveis (indicativo)</span></div><div class="kpi"><b>${rows.filter(r=>r.div).length}</b><span>com divergência alta</span></div></div>
-  <div class="row" style="margin-bottom:14px"><button class="btn" id="xlsAll">Baixar ranking e avaliações (.xlsx)</button><button class="btn ghost" id="reload">Atualizar</button>${CONF.PLANILHA_URL&&/^https:\/\//.test(CONF.PLANILHA_URL)?`<a class="btn ghost" href="${esc(CONF.PLANILHA_URL)}" target="_blank" rel="noopener">Abrir planilha</a>`:""}<span class="w" id="xmsg"></span></div>
+  <div class="row" style="margin-bottom:14px"><button class="btn" id="xlsAll">Baixar ranking e avaliações (.xlsx)</button><button class="btn ghost" data-reload="1">Atualizar</button>${CONF.PLANILHA_URL&&/^https:\/\//.test(CONF.PLANILHA_URL)?`<a class="btn ghost" href="${esc(CONF.PLANILHA_URL)}" target="_blank" rel="noopener">Abrir planilha</a>`:""}<span class="w" id="xmsg"></span></div>
+  ${startups.length?"":'<div class="empty" style="margin-bottom:14px">Nenhuma solução cadastrada. Cadastre na aba <b>Configurar</b>.</div>'}
   <div class="scroll"><table><thead><tr><th>#</th><th>Startup</th><th>Nota final</th>${CRIT.map((c,i)=>`<th class="n hide-s" title="${esc(c.k)}">C${i+1}</th>`).join("")}<th class="n">Aval.</th><th class="n hide-s">Desvio</th><th class="hide-s">Recomendações</th><th>Situação</th></tr></thead><tbody>
   ${rows.map((r,i)=>`<tr><td class="rk">${r.k?i+1:"–"}</td><td><b>${esc(r.s.nome)}</b>${r.div?'<br><span class="flag">Divergência alta</span>':""}<br><button class="linkbtn" data-det="${esc(r.s.id)}">${openDet[r.s.id]?"Ocultar notas":"Ver notas individuais"}</button></td>
   <td><div class="fin"><div class="t"><i style="width:${(r.fin||0)*10}%"></i><s style="left:${thr}%"></s></div><b>${fmt(r.fin)}</b></div>${r.ac!=null&&cfg.pesoAcomp>0?`<span class="w">banca ${fmt(r.banca)} · ciclo ${fmt(r.ac)}</span>`:""}</td>
   ${r.cm.map(m=>`<td class="n hide-s" style="${m!=null&&m<cfg.minCrit?"color:var(--bad);font-weight:600":""}">${fmt(m)}</td>`).join("")}
   <td class="n">${r.k}</td><td class="n hide-s">${r.k>1?fmt(r.sd):"–"}</td><td class="hide-s" style="white-space:nowrap">${r.rc.sim} sim · ${r.rc.ressalvas} ress. · ${r.rc.nao} não</td>
   <td><span class="sts ${r.st}">${r.lab}</span></td></tr>
-  ${openDet[r.s.id]?`<tr class="det"><td colspan="${CRIT.length+7}">${r.evs.length?r.evs.map(e=>`<div class="dl" style="margin-bottom:12px"><p><b>${esc(e.avaliador||"Avaliador")}</b>${e.representa?" · "+esc(e.representa):""} · nota <b>${fmt(e.sc)}</b> · notas ${e.s.join(" / ")}${e.rec?" · "+REC[e.rec]:""}</p>${e.c.map((c,j)=>c?`<p><span class="w">C${j+1}:</span> ${esc(c)}</p>`:"").join("")}${e.obs?`<p><span class="w">Geral:</span> ${esc(e.obs)}</p>`:""}</div>`).join(""):'<span class="w">Nenhuma avaliação completa ainda.</span>'}</td></tr>`:""}`).join("")}
+  ${openDet[r.s.id]?`<tr class="det"><td colspan="${CRIT.length+7}">${r.evs.length?r.evs.map(e=>`<div class="dl" style="margin-bottom:12px"><p><b>${esc(e.avaliador||"Avaliador")}</b>${e.empresa?" · "+esc(e.empresa):""} · nota <b>${fmt(e.sc)}</b> · notas ${e.s.join(" / ")}${e.rec?" · "+REC[e.rec]:""}</p>${e.c.map((c,j)=>c?`<p><span class="w">C${j+1}:</span> ${esc(c)}</p>`:"").join("")}${e.obs?`<p><span class="w">Geral:</span> ${esc(e.obs)}</p>`:""}</div>`).join(""):'<span class="w">Nenhuma avaliação completa ainda.</span>'}</td></tr>`:""}`).join("")}
   </tbody></table></div>
-  <div class="method"><b>Como a nota é calculada.</b> Cada critério recebe nota de 1 a 5. Nota da avaliação = média ponderada das cinco notas × 2 (escala 0–10, pesos atuais ${pesos().join(" / ")}). Nota da banca = média das avaliações completas. ${cfg.pesoAcomp>0?`Nota final = ${100-cfg.pesoAcomp}% banca + ${cfg.pesoAcomp}% desempenho no ciclo (quando informado). `:""}<b>Elegível</b> quando há ao menos ${cfg.quorum} avaliações, nota final ≥ ${fmt(cfg.limiar)} e nenhum critério com média abaixo de ${fmt(cfg.minCrit)}. <b>Divergência alta</b>: desvio-padrão entre avaliadores acima de 1,5 ponto. A situação é indicativa; a indicação ao Scale é deliberação da banca (item 17.3). Startups, avaliadores, pesos e regras são editados na planilha Google.</div>`;
+  <div class="method"><b>Como a nota é calculada.</b> Cada critério recebe nota de 1 a 5. Nota da avaliação = média ponderada das cinco notas × 2 (escala 0–10, pesos atuais ${pesos().join(" / ")}). Nota da banca = média das avaliações completas. ${cfg.pesoAcomp>0?`Nota final = ${100-cfg.pesoAcomp}% banca + ${cfg.pesoAcomp}% desempenho no ciclo (quando informado). `:""}<b>Elegível</b> quando há ao menos ${cfg.quorum} avaliações, nota final ≥ ${fmt(cfg.limiar)} e nenhum critério com média abaixo de ${fmt(cfg.minCrit)}. <b>Divergência alta</b>: desvio-padrão entre avaliadores acima de 1,5 ponto. A situação é indicativa; a indicação ao Scale é deliberação da banca (item 17.3).</div>`;
 }
 $("v-co").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   if(b.dataset.det){openDet[b.dataset.det]=!openDet[b.dataset.det];renderCons()}
-  else if(b.id==="reload")loadCons();
+  else if(b.dataset.reload)loadAdmin();
   else if(b.id==="xlsAll")exportAll();
+});
+
+/* ---------- configurar (coordenação) ---------- */
+let delArm=null,ocupado=false;
+function renderCfg(msg){
+  const p=pesos(),sum=(cfg.pesos||DEF.pesos).reduce((a,b)=>a+ +b,0);
+  $("v-cf").innerHTML=`<p class="w" id="cfgMsg" role="status" style="margin:0 0 14px;min-height:20px;font-weight:600">${esc(msg||"")}</p><div class="cfg"><div class="pane">
+    <h2>Soluções avaliadas</h2><p class="sub">Cadastre as startups que a banca vai avaliar. A nota de desempenho no ciclo (0–10) é opcional e só entra na nota final se o peso do ciclo for maior que zero.</p>
+    <form id="addF" class="row" style="margin-bottom:18px;align-items:end"><label class="f" style="flex:1 1 180px">Nome<input type="text" id="nNome" required maxlength="80"></label><label class="f" style="flex:2 1 220px">Descrição curta<input type="text" id="nDesc" maxlength="160"></label><button class="btn" type="submit">Adicionar</button></form>
+    ${startups.length?`<div class="scroll" style="padding:0"><table><thead><tr><th>Startup</th><th class="n">Nota do ciclo</th><th></th></tr></thead><tbody>${startups.map(s=>`<tr><td><b>${esc(s.nome)}</b>${s.descricao?`<br><span class="w">${esc(s.descricao)}</span>`:""}</td><td class="n"><input type="number" min="0" max="10" step="0.1" class="numin" data-ac="${esc(s.id)}" value="${s.acomp??""}" aria-label="Nota do ciclo de ${esc(s.nome)}"></td><td class="n"><button class="btn danger" data-del="${esc(s.id)}">${delArm===s.id?"Confirmar":"Remover"}</button></td></tr>`).join("")}</tbody></table></div>`:'<div class="empty" style="padding:20px">Nenhuma solução cadastrada.</div>'}
+  </div><div class="pane">
+    <h2>Pesos e regras</h2><p class="sub">O edital não define pesos; o padrão é 20% para cada critério. Os pesos precisam somar 100%.</p>
+    <form id="cfgF"><div class="wts">${CRIT.map((c,i)=>`<label for="w${i}">${i+1}. ${esc(c.k)}</label><input type="number" class="numin" min="0" max="100" id="w${i}" value="${(cfg.pesos||DEF.pesos)[i]}">`).join("")}<span><b>Soma</b></span><b id="wsum" style="color:${Math.round(sum)===100?"var(--ok)":"var(--bad)"}">${sum}%</b></div>
+    <div class="wts" style="margin-top:22px"><label for="cL">Nota de corte para elegibilidade (0–10)</label><input type="number" class="numin" id="cL" step="0.1" min="0" max="10" value="${cfg.limiar}"><label for="cM">Média mínima em cada critério (1–5)</label><input type="number" class="numin" id="cM" step="0.1" min="1" max="5" value="${cfg.minCrit}"><label for="cQ">Mínimo de avaliações por solução</label><input type="number" class="numin" id="cQ" min="1" max="50" value="${cfg.quorum}"><label for="cA">Peso do desempenho no ciclo (%)</label><input type="number" class="numin" id="cA" min="0" max="100" value="${cfg.pesoAcomp}"></div>
+    <div class="row" style="margin-top:18px"><button class="btn" type="submit">Salvar regras</button></div></form>
+  </div></div>`;
+}
+async function admAcao(acao,extra,ok){
+  if(ocupado)return;ocupado=true;const m=$("cfgMsg");if(m){m.style.color="var(--mut)";m.textContent="Salvando na planilha…"}
+  try{aplicar(await api(acao,extra));delArm=null;renderCfg(ok);const n=$("cfgMsg");if(n)n.style.color="var(--ok)"}
+  catch(e){const n=$("cfgMsg");if(n){n.style.color="var(--bad)";n.textContent=e.message}}
+  ocupado=false;
+}
+$("v-cf").addEventListener("input",e=>{if(/^w\d$/.test(e.target.id)){const s=CRIT.reduce((a,_,i)=>a+(+$("w"+i).value||0),0);const o=$("wsum");o.textContent=s+"%";o.style.color=Math.round(s)===100?"var(--ok)":"var(--bad)"}});
+$("v-cf").addEventListener("submit",e=>{
+  e.preventDefault();
+  if(e.target.id==="addF"){const nome=$("nNome").value.trim();if(nome)admAcao("admin_startup_add",{nome,descricao:$("nDesc").value.trim()},`"${nome}" adicionada.`);return}
+  if(e.target.id==="cfgF"){const pesosN=CRIT.map((_,i)=>Math.max(0,+$("w"+i).value||0));
+    if(Math.round(pesosN.reduce((a,b)=>a+b,0))!==100){const m=$("cfgMsg");m.style.color="var(--bad)";m.textContent="Os pesos precisam somar 100%.";return}
+    admAcao("admin_config",{config:{pesos:pesosN,limiar:+$("cL").value,minCrit:+$("cM").value,quorum:+$("cQ").value,pesoAcomp:+$("cA").value}},"Regras salvas.")}
+});
+$("v-cf").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.reload){loadAdmin();return}
+  const id=b.dataset.del;if(!id)return;
+  if(delArm!==id){delArm=id;renderCfg("Clique em Confirmar para remover. As notas já dadas a essa solução continuam na aba Avaliacoes da planilha.");return}
+  admAcao("admin_startup_del",{id},"Solução removida.");
+});
+$("v-cf").addEventListener("change",e=>{
+  const id=e.target.dataset.ac;if(!id)return;const v=e.target.value===""?"":Math.min(10,Math.max(0,+e.target.value));
+  admAcao("admin_startup_ciclo",{id,acomp:v},"Nota do ciclo salva.");
 });
 
 /* ---------- Excel ---------- */
@@ -376,8 +454,8 @@ async function exportAll(){
     const X=await loadXLSX(),rows=consolidate(),wb=X.utils.book_new();
     X.utils.book_append_sheet(wb,sheet(X,[["Posição","Startup","Nota final","Nota da banca","Nota do ciclo",...CRIT.map((c,i)=>`C${i+1} ${c.k}`),"Avaliações","Desvio-padrão","Sim","Com ressalvas","Não","Situação","Divergência alta"],
       ...rows.map((r,i)=>[r.k?i+1:"",r.s.nome,r2(r.fin),r2(r.banca),r.ac??"",...r.cm.map(r2),r.k,r.k>1?r2(r.sd):"",r.rc.sim,r.rc.ressalvas,r.rc.nao,r.lab,r.div?"Sim":""])],[8,28,10,12,12,14,14,14,14,14,11,13,6,13,6,26,15]),"Ranking");
-    const det=[["Startup","Avaliador","Representa","Nota (0-10)",...CRIT.map((c,i)=>`C${i+1}`),"Recomendação",...CRIT.map((c,i)=>`Comentário C${i+1}`),"Comentário geral"]];
-    rows.forEach(r=>r.evs.forEach(e=>det.push([r.s.nome,e.avaliador,e.representa,r2(e.sc),...e.s,REC[e.rec]||"",...e.c,e.obs])));
+    const det=[["Startup","Avaliador","Empresa","Nota (0-10)",...CRIT.map((c,i)=>`C${i+1}`),"Recomendação",...CRIT.map((c,i)=>`Comentário C${i+1}`),"Comentário geral"]];
+    rows.forEach(r=>r.evs.forEach(e=>det.push([r.s.nome,e.avaliador,e.empresa,r2(e.sc),...e.s,REC[e.rec]||"",...e.c,e.obs])));
     X.utils.book_append_sheet(wb,sheet(X,det,[24,24,20,11,5,5,5,5,5,15,40,40,40,40,40,50]),"Avaliações");
     X.utils.book_append_sheet(wb,sheet(X,[["Regra","Valor"],...CRIT.map((c,i)=>[`Peso C${i+1}: ${c.k} (%)`,pesos()[i]]),["Nota de corte (0-10)",cfg.limiar],["Média mínima por critério (1-5)",cfg.minCrit],["Mínimo de avaliações",cfg.quorum],["Peso do desempenho no ciclo (%)",cfg.pesoAcomp],["Gerado em",new Date().toLocaleString("pt-BR")]],[52,14]),"Regras");
     X.writeFile(wb,`banca-fintech-ranking-${hoje()}.xlsx`);m.textContent="";
@@ -394,36 +472,54 @@ async function exportMine(){
 }
 
 /* ---------- navegação e login ---------- */
+const TABS={avaliador:[["av","Minha avaliação"]],admin:[["co","Consolidado da banca"],["cf","Configurar"]]};
 $("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;view=b.dataset.v;show()});
+function render(){if(view==="av")renderEval();else if(view==="co")renderCons();else renderCfg()}
 function show(){
   document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===view));
-  $("v-av").hidden=view!=="av";$("v-co").hidden=view!=="co";
-  if(view==="av")renderEval();else loadCons();
+  ["av","co","cf"].forEach(k=>$("v-"+k).hidden=k!==view);
+  if(view==="av")renderEval();else loadAdmin();
 }
-async function entrar(c){
-  codigo=c.trim().toUpperCase();const msg=$("loginMsg"),btn=$("entrar");
-  msg.textContent="Verificando…";btn.disabled=true;
+function entrouComo(m,quem,sub){
+  modo=m;$("v-login").hidden=true;$("banner").innerHTML=DEMO?demoNote():"";
+  $("nav").innerHTML=TABS[m].map(([v,t],i)=>`<button role="tab" aria-selected="${i===0}" data-v="${v}">${t}</button>`).join("");$("nav").hidden=false;
+  $("me").hidden=false;$("me").innerHTML=`<b>${esc(quem)}</b><br>${esc(sub)}<br><button class="linkbtn" id="sair">Sair</button>`;
+  view=TABS[m][0][0];show();
+}
+async function entrar(nome,empresa){
+  const msg=$("loginMsg"),btn=$("entrar");ident={nome:nome.trim(),empresa:empresa.trim()};
+  msg.textContent="Entrando…";btn.disabled=true;
   try{
     const j=await api("entrar");
-    me=j.avaliador;startups=j.startups||[];cfg={...DEF,...j.config};mine=j.minhas||{};
+    ident={nome:j.avaliador.nome,empresa:j.avaliador.empresa};startups=j.startups||[];cfg={...DEF,...j.config};mine=j.minhas||{};
     const d=store.get(draftKey())||{};Object.keys(d).forEach(sid=>{if(startups.find(s=>s.id===sid)){mine[sid]=d[sid];pend.add(sid)}});
-    if(!DEMO)store.set("banca_codigo",codigo);
-    $("v-login").hidden=true;$("nav").hidden=false;$("tab-co").hidden=!me.admin;
-    $("me").hidden=false;$("me").innerHTML=`<b>${esc(me.nome)}</b><br>${esc(me.representa||"")}<br><button class="linkbtn" id="sair">Sair</button>`;
-    view="av";show();
+    store.set("banca_avaliador",ident);msg.textContent="";
+    entrouComo("avaliador",ident.nome,ident.empresa);
     if(pend.size)flush();
-  }catch(e){msg.textContent=e.message;if(!DEMO)store.del("banca_codigo")}
+  }catch(e){msg.textContent=e.message;ident=null}
   btn.disabled=false;
 }
-$("me").addEventListener("click",e=>{if(e.target.id==="sair"){if(pend.size&&!confirmSair())return;store.del("banca_codigo");location.reload()}});
+async function entrarAdmin(t){
+  const msg=$("admMsg"),btn=$("entrarAdm");token=t;modo="admin";
+  msg.textContent="Verificando…";btn.disabled=true;
+  try{aplicar(await api("admin_entrar"));store.set("banca_token",token,true);msg.textContent="";$("lToken").value="";entrouComo("admin","Coordenação da banca","Acesso por token")}
+  catch(e){msg.textContent=e.message;token="";modo="";store.del("banca_token",true)}
+  btn.disabled=false;
+}
+$("me").addEventListener("click",e=>{
+  if(e.target.id!=="sair")return;
+  if(pend.size&&!sairArmado){sairArmado=true;$("banner").innerHTML='<div class="note">Há notas ainda não salvas na planilha. Clique em Sair de novo para sair mesmo assim (elas continuam guardadas neste navegador).</div>';return}
+  store.del("banca_token",true);if(modo==="avaliador")store.del("banca_avaliador");location.reload();
+});
 let sairArmado=false;
-function confirmSair(){if(sairArmado)return true;sairArmado=true;$("banner").innerHTML='<div class="note">Há notas ainda não salvas na planilha. Clique em Sair de novo para sair mesmo assim (elas continuam guardadas neste navegador).</div>';return false}
-$("loginF").addEventListener("submit",e=>{e.preventDefault();entrar($("codigo").value)});
+$("loginF").addEventListener("submit",e=>{e.preventDefault();entrar($("lNome").value,$("lEmpresa").value)});
+$("admF").addEventListener("submit",e=>{e.preventDefault();entrarAdmin($("lToken").value)});
+function demoNote(){return'<div class="note">Modo demonstração: o site ainda não está ligado à planilha Google (preencha API_URL em config.js). Os dados são exemplos e nada é gravado. Qualquer token entra na coordenação.</div>'}
 
-if(DEMO){
-  $("banner").innerHTML='<div class="note">Modo demonstração: o site ainda não está ligado à planilha Google (preencha API_URL em config.js). Os dados são exemplos e nada é gravado.</div>';
-  entrar("DEMO");
-}else{const c=store.get("banca_codigo");if(c){$("codigo").value=c;entrar(c)}}
+if(DEMO)$("banner").innerHTML=demoNote();
+const salvo=store.get("banca_avaliador"),tok=store.get("banca_token",true);
+if(tok)entrarAdmin(tok);
+else if(salvo&&salvo.nome){$("lNome").value=salvo.nome;$("lEmpresa").value=salvo.empresa||"";entrar(salvo.nome,salvo.empresa||"")}
 }
 </script>
 </body>

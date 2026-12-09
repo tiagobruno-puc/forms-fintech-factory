@@ -1,21 +1,17 @@
 /**
  * Banca final · Fintech Factory Develop
- * Backend em Google Apps Script: guarda avaliações e ranking numa planilha Google.
+ * Backend em Google Apps Script: guarda avaliações, startups, regras e ranking numa planilha Google.
  *
  * Como instalar (detalhes no README do repositório):
- * 1. Crie uma planilha Google, abra Extensões > Apps Script e cole este arquivo.
- * 2. Rode a função `configurar` uma vez e autorize. Ela cria as abas e um código de coordenação.
+ * 1. Crie uma planilha Google, abra Extensões > Apps Script, cole este arquivo e salve.
+ * 2. Volte à planilha e recarregue a página. Use o menu Banca > Configurar planilha e defina o token da coordenação.
  * 3. Implantar > Nova implantação > App da Web: executar como "Eu", acesso "Qualquer pessoa".
  * 4. Copie a URL do app da Web para o arquivo config.js do site.
+ *
+ * O token da coordenação fica nas propriedades do script (não aparece na planilha nem no código).
  */
 
-const ABA = {
-  startups: 'Startups',
-  avaliadores: 'Avaliadores',
-  avaliacoes: 'Avaliacoes',
-  ranking: 'Ranking',
-  config: 'Config'
-};
+const ABA = { startups: 'Startups', avaliacoes: 'Avaliacoes', ranking: 'Ranking', config: 'Config' };
 const N_CRIT = 5;
 const CRITERIOS = [
   'Evolução e resultados alcançados na validação',
@@ -25,8 +21,7 @@ const CRITERIOS = [
   'Prontidão para o próximo estágio'
 ];
 const REC = { sim: 'Sim, indicar', ressalvas: 'Com ressalvas', nao: 'Não indicar' };
-const SEGMENTOS = ['Capital Hub', 'Tecnopuc', 'Badesul', 'Especialista de mercado', 'Investidor'];
-const CONFIG_PADRAO = [
+const CONFIG_CHAVES = [
   ['peso_c1', 20, 'Peso (%) do critério 1: ' + CRITERIOS[0]],
   ['peso_c2', 20, 'Peso (%) do critério 2: ' + CRITERIOS[1]],
   ['peso_c3', 20, 'Peso (%) do critério 3: ' + CRITERIOS[2]],
@@ -37,31 +32,42 @@ const CONFIG_PADRAO = [
   ['minimo_avaliacoes', 3, 'Número mínimo de avaliações completas por startup'],
   ['peso_ciclo', 0, 'Peso (%) da nota de desempenho no ciclo na nota final (0 = não usar)']
 ];
-const CAB_AVAL = ['Atualizado em', 'Código', 'Avaliador', 'Representa', 'ID startup', 'Startup',
+const CAB_AVAL = ['Atualizado em', 'ID avaliador', 'Avaliador', 'Empresa', 'ID startup', 'Startup',
   'C1', 'C2', 'C3', 'C4', 'C5', 'Nota (0-10)', 'Recomendação',
   'Comentário C1', 'Comentário C2', 'Comentário C3', 'Comentário C4', 'Comentário C5', 'Comentário geral'];
 
 /* ------------------------------------------------------------------ API */
 
 function doGet() {
-  return json({ ok: true, app: 'banca-fintech', versao: 1 });
+  return json({ ok: true, app: 'banca-fintech', versao: 2 });
 }
 
 function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (err) { return json({ ok: false, erro: 'Requisição inválida.' }); }
   try {
-    const av = autenticar(req.codigo);
-    if (!av) return json({ ok: false, erro: 'Código de acesso inválido.' });
-    if (req.acao === 'entrar') {
-      return json({ ok: true, avaliador: { nome: av.nome, representa: av.representa, admin: av.admin },
-        startups: lerStartups(), config: lerConfig(), minhas: lerAvaliacoes(av.codigo) });
-    }
-    if (req.acao === 'salvar') {
+    const acao = String(req.acao || '');
+    if (acao === 'entrar' || acao === 'salvar') {
+      const av = avaliador(req);
+      if (acao === 'entrar') {
+        return json({ ok: true, avaliador: { nome: av.nome, empresa: av.empresa },
+          startups: lerStartups(), config: lerConfig(), minhas: lerAvaliacoes(av.id) });
+      }
       return json({ ok: true, salvoEm: salvar(av, req) });
     }
-    if (req.acao === 'consolidado') {
-      if (!av.admin) return json({ ok: false, erro: 'Acesso restrito à coordenação.' });
+    if (acao.indexOf('admin_') === 0) {
+      verificarToken(req.token);
+      if (acao === 'admin_entrar' || acao === 'admin_dados') {
+        return json({ ok: true, startups: lerStartups(), config: lerConfig(), avaliacoes: lerAvaliacoes(null) });
+      }
+      comLock(() => {
+        if (acao === 'admin_startup_add') adicionarStartup(req.nome, req.descricao);
+        else if (acao === 'admin_startup_del') removerStartup(req.id);
+        else if (acao === 'admin_startup_ciclo') notaCiclo(req.id, req.acomp);
+        else if (acao === 'admin_config') gravarConfig(req.config || {});
+        else throw new Error('Ação desconhecida.');
+        atualizarRanking();
+      });
       return json({ ok: true, startups: lerStartups(), config: lerConfig(), avaliacoes: lerAvaliacoes(null) });
     }
     return json({ ok: false, erro: 'Ação desconhecida.' });
@@ -74,11 +80,46 @@ function json(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
+function comLock(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+/* -------------------------------------------------------- identidade */
+
+function texto(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+
+function normalizar(v) {
+  return texto(v).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+
+/** O avaliador é identificado por nome + empresa (sem diferenciar maiúsculas e acentos). */
+function avaliador(req) {
+  const nome = texto(req.nome).slice(0, 100);
+  const empresa = texto(req.empresa).slice(0, 100);
+  if (nome.length < 3) throw new Error('Informe seu nome completo.');
+  if (empresa.length < 2) throw new Error('Informe a empresa ou organização que você representa.');
+  return { id: normalizar(nome) + '|' + normalizar(empresa), nome: nome, empresa: empresa };
+}
+
+function verificarToken(token) {
+  const cache = CacheService.getScriptCache();
+  const falhas = Number(cache.get('falhas_token') || 0);
+  if (falhas >= 15) throw new Error('Muitas tentativas de token inválido. Aguarde 10 minutos.');
+  const certo = PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN');
+  if (!certo) throw new Error('Token da coordenação ainda não definido. Use o menu Banca > Definir token da coordenação na planilha.');
+  if (String(token || '') !== certo) {
+    cache.put('falhas_token', String(falhas + 1), 600);
+    throw new Error('Token de acesso inválido.');
+  }
+}
+
 /* ------------------------------------------------------------ leitura */
 
 function aba(nome) {
   const sh = SpreadsheetApp.getActive().getSheetByName(nome);
-  if (!sh) throw new Error('Aba "' + nome + '" não encontrada. Rode a função configurar.');
+  if (!sh) throw new Error('Aba "' + nome + '" não encontrada. Use o menu Banca > Configurar planilha.');
   return sh;
 }
 
@@ -89,36 +130,26 @@ function linhas(nome) {
   return sh.getRange(2, 1, n - 1, sh.getLastColumn()).getValues();
 }
 
-function texto(v) { return String(v == null ? '' : v).trim(); }
-function sim(v) { return /^(sim|s|x|true|1)$/i.test(texto(v)); }
-
-function autenticar(codigo) {
-  const c = texto(codigo).toUpperCase();
-  if (!c) return null;
-  const r = linhas(ABA.avaliadores).find(l => texto(l[0]).toUpperCase() === c);
-  if (!r) return null;
-  return { codigo: c, nome: texto(r[1]) || 'Avaliador', representa: texto(r[2]), admin: sim(r[3]) };
-}
-
 function lerStartups() {
   const sh = aba(ABA.startups);
-  const rows = linhas(ABA.startups);
   const out = [];
-  rows.forEach((l, i) => {
+  linhas(ABA.startups).forEach((l, i) => {
     const nome = texto(l[1]);
     if (!nome) return;
     let id = texto(l[0]);
-    if (!id) { id = 'S' + Utilities.getUuid().slice(0, 6).toUpperCase(); sh.getRange(i + 2, 1).setValue(id); }
+    if (!id) { id = novoIdStartup(); sh.getRange(i + 2, 1).setValue(id); }
     const ciclo = l[3] === '' || l[3] == null ? null : Number(l[3]);
     out.push({ id: id, nome: nome, descricao: texto(l[2]), acomp: isNaN(ciclo) ? null : ciclo });
   });
   return out;
 }
 
+function novoIdStartup() { return 'S' + Utilities.getUuid().slice(0, 6).toUpperCase(); }
+
 function lerConfig() {
   const m = {};
   linhas(ABA.config).forEach(l => { m[texto(l[0])] = Number(l[1]); });
-  const v = (k, d) => (isNaN(m[k]) || m[k] === undefined ? d : m[k]);
+  const v = (k, d) => (m[k] === undefined || isNaN(m[k]) ? d : m[k]);
   return {
     pesos: [1, 2, 3, 4, 5].map(i => v('peso_c' + i, 20)),
     limiar: v('nota_corte', 7),
@@ -133,19 +164,18 @@ function recKey(label) {
   return Object.keys(REC).find(k => REC[k] === t) || '';
 }
 
-/** codigo = null devolve todas as avaliações; caso contrário, só as do avaliador, indexadas por startup. */
-function lerAvaliacoes(codigo) {
-  const rows = linhas(ABA.avaliacoes);
-  const todas = rows.filter(l => texto(l[1])).map(l => ({
-    codigo: texto(l[1]).toUpperCase(), avaliador: texto(l[2]), representa: texto(l[3]),
+/** id = null devolve todas as avaliações; caso contrário, só as do avaliador, indexadas por startup. */
+function lerAvaliacoes(id) {
+  const todas = linhas(ABA.avaliacoes).filter(l => texto(l[1])).map(l => ({
+    id: texto(l[1]), avaliador: texto(l[2]), empresa: texto(l[3]),
     sid: texto(l[4]), startup: texto(l[5]),
     s: [6, 7, 8, 9, 10].map(j => Number(l[j]) || 0),
     rec: recKey(l[12]), c: [13, 14, 15, 16, 17].map(j => texto(l[j])), obs: texto(l[18]),
     t: l[0] instanceof Date ? l[0].toISOString() : texto(l[0])
   }));
-  if (codigo === null) return todas;
+  if (id === null) return todas;
   const m = {};
-  todas.filter(a => a.codigo === codigo).forEach(a => { m[a.sid] = { s: a.s, c: a.c, rec: a.rec, obs: a.obs, t: a.t }; });
+  todas.filter(a => a.id === id).forEach(a => { m[a.sid] = { s: a.s, c: a.c, rec: a.rec, obs: a.obs, t: a.t }; });
   return m;
 }
 
@@ -164,29 +194,68 @@ function salvar(av, req) {
   while (s.length < N_CRIT) s.push('');
   const c = (req.c || []).slice(0, N_CRIT).map(x => seguro(x, 2000));
   while (c.length < N_CRIT) c.push('');
-  const rec = REC[req.rec] || '';
   const nota = notaAvaliacao(s, lerConfig().pesos);
   const agora = new Date();
-  const linha = [agora, av.codigo, seguro(av.nome, 200), seguro(av.representa, 200), st.id, seguro(st.nome, 200)].concat(s, [nota == null ? '' : round2(nota), rec], c, [seguro(req.obs, 3000)]);
+  const linha = [agora, av.id, seguro(av.nome, 100), seguro(av.empresa, 100), st.id, seguro(st.nome, 200)]
+    .concat(s, [nota == null ? '' : round2(nota), REC[req.rec] || ''], c, [seguro(req.obs, 3000)]);
 
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
+  comLock(() => {
     const sh = aba(ABA.avaliacoes);
     const n = sh.getLastRow();
     let alvo = -1;
     if (n >= 2) {
       const chaves = sh.getRange(2, 2, n - 1, 4).getValues();
-      alvo = chaves.findIndex(k => texto(k[0]).toUpperCase() === av.codigo && texto(k[3]) === st.id);
+      alvo = chaves.findIndex(k => texto(k[0]) === av.id && texto(k[3]) === st.id);
     }
     if (alvo >= 0) sh.getRange(alvo + 2, 1, 1, linha.length).setValues([linha]);
     else sh.appendRow(linha);
     SpreadsheetApp.flush();
     atualizarRanking();
-  } finally {
-    lock.releaseLock();
-  }
+  });
   return agora.toISOString();
+}
+
+function adicionarStartup(nome, descricao) {
+  const n = texto(nome).slice(0, 80);
+  if (!n) throw new Error('Informe o nome da startup.');
+  if (lerStartups().some(s => normalizar(s.nome) === normalizar(n))) throw new Error('Já existe uma startup com esse nome.');
+  aba(ABA.startups).appendRow([novoIdStartup(), seguro(n, 80), seguro(texto(descricao), 200), '']);
+}
+
+function linhaStartup(id) {
+  const rows = linhas(ABA.startups);
+  const i = rows.findIndex(l => texto(l[0]) === texto(id));
+  if (i < 0) throw new Error('Startup não encontrada.');
+  return i + 2;
+}
+
+function removerStartup(id) { aba(ABA.startups).deleteRow(linhaStartup(id)); }
+
+function notaCiclo(id, acomp) {
+  const v = acomp === '' || acomp == null ? '' : Number(acomp);
+  if (v !== '' && (isNaN(v) || v < 0 || v > 10)) throw new Error('A nota do ciclo deve ficar entre 0 e 10.');
+  aba(ABA.startups).getRange(linhaStartup(id), 4).setValue(v);
+}
+
+function gravarConfig(c) {
+  const pesos = (c.pesos || []).map(Number);
+  if (pesos.length !== N_CRIT || pesos.some(p => isNaN(p) || p < 0)) throw new Error('Pesos inválidos.');
+  if (Math.round(pesos.reduce((a, b) => a + b, 0)) !== 100) throw new Error('Os pesos precisam somar 100%.');
+  const lim = (x, a, b, nome) => { const n = Number(x); if (isNaN(n) || n < a || n > b) throw new Error(nome + ' deve ficar entre ' + a + ' e ' + b + '.'); return n; };
+  const valores = {
+    nota_corte: lim(c.limiar, 0, 10, 'A nota de corte'),
+    media_minima_criterio: lim(c.minCrit, 1, 5, 'A média mínima por critério'),
+    minimo_avaliacoes: Math.round(lim(c.quorum, 1, 50, 'O mínimo de avaliações')),
+    peso_ciclo: lim(c.pesoAcomp, 0, 100, 'O peso do ciclo')
+  };
+  pesos.forEach((p, i) => { valores['peso_c' + (i + 1)] = p; });
+  const sh = aba(ABA.config);
+  const rows = linhas(ABA.config);
+  Object.keys(valores).forEach(k => {
+    const i = rows.findIndex(l => texto(l[0]) === k);
+    if (i >= 0) sh.getRange(i + 2, 2).setValue(valores[k]);
+    else { const d = CONFIG_CHAVES.find(x => x[0] === k); sh.appendRow([k, valores[k], d ? d[2] : '']); }
+  });
 }
 
 /* ------------------------------------------------------------- cálculo */
@@ -216,14 +285,13 @@ function consolidar(startups, avaliacoes, cfg) {
     const recs = { sim: 0, ressalvas: 0, nao: 0 };
     evs.forEach(a => { if (recs[a.rec] != null) recs[a.rec]++; });
     let situacao = 'Aguardando (' + k + '/' + cfg.quorum + ')';
-    let elegivel = false;
     if (k >= cfg.quorum) {
       const minimo = Math.min.apply(null, medias);
-      if (final >= cfg.limiar && minimo >= cfg.minCrit) { situacao = 'Elegível para indicação'; elegivel = true; }
+      if (final >= cfg.limiar && minimo >= cfg.minCrit) situacao = 'Elegível para indicação';
       else situacao = final < cfg.limiar ? 'Abaixo da nota de corte' : 'Critério abaixo do mínimo';
     }
-    return { startup: st, evs: evs, k: k, banca: banca, desvio: desvio, medias: medias, ciclo: ciclo,
-      final: final, recs: recs, situacao: situacao, elegivel: elegivel, divergencia: desvio > 1.5 };
+    return { startup: st, k: k, banca: banca, desvio: desvio, medias: medias, ciclo: ciclo,
+      final: final, recs: recs, situacao: situacao, divergencia: desvio > 1.5 };
   }).sort((a, b) => (b.final == null ? -1 : b.final) - (a.final == null ? -1 : a.final));
 }
 
@@ -252,30 +320,23 @@ function atualizarRanking() {
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Banca')
-    .addItem('Atualizar ranking', 'atualizarRanking')
-    .addItem('Gerar códigos para avaliadores sem código', 'gerarCodigos')
-    .addSeparator()
     .addItem('Configurar planilha (primeira vez)', 'configurar')
+    .addItem('Definir token da coordenação', 'definirToken')
+    .addSeparator()
+    .addItem('Atualizar ranking', 'atualizarRanking')
     .addToUi();
 }
 
-function novoCodigo(existentes) {
-  const alfa = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let c;
-  do { c = ''; for (let i = 0; i < 6; i++) c += alfa.charAt(Math.floor(Math.random() * alfa.length)); } while (existentes.has(c));
-  existentes.add(c);
-  return c;
-}
-
-function gerarCodigos() {
-  const sh = aba(ABA.avaliadores);
-  const rows = linhas(ABA.avaliadores);
-  const existentes = new Set(rows.map(l => texto(l[0]).toUpperCase()).filter(Boolean));
-  let n = 0;
-  rows.forEach((l, i) => {
-    if (!texto(l[0]) && texto(l[1])) { sh.getRange(i + 2, 1).setValue(novoCodigo(existentes)); n++; }
-  });
-  try { SpreadsheetApp.getUi().alert(n ? n + ' código(s) gerado(s) na aba Avaliadores.' : 'Todos os avaliadores já têm código.'); } catch (e) {}
+function definirToken() {
+  const ui = SpreadsheetApp.getUi();
+  const r = ui.prompt('Token da coordenação',
+    'Digite o token que a coordenação vai usar para entrar no site (mínimo de 8 caracteres). Ele fica guardado nas propriedades do script, fora da planilha.',
+    ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const t = String(r.getResponseText() || '').trim();
+  if (t.length < 8) { ui.alert('O token precisa ter pelo menos 8 caracteres. Nada foi alterado.'); return; }
+  PropertiesService.getScriptProperties().setProperty('ADMIN_TOKEN', t);
+  ui.alert('Token da coordenação salvo.');
 }
 
 function criarAba(ss, nome, cabecalho) {
@@ -290,24 +351,18 @@ function criarAba(ss, nome, cabecalho) {
 
 function configurar() {
   const ss = SpreadsheetApp.getActive();
-  const st = criarAba(ss, ABA.startups, ['ID', 'Nome', 'Descrição', 'Nota do ciclo (0-10, opcional)']);
-  const av = criarAba(ss, ABA.avaliadores, ['Código', 'Nome', 'Representa', 'Coordenação (SIM/NÃO)']);
+  criarAba(ss, ABA.startups, ['ID', 'Nome', 'Descrição', 'Nota do ciclo (0-10, opcional)']);
   criarAba(ss, ABA.avaliacoes, CAB_AVAL);
   criarAba(ss, ABA.ranking, ['Posição', 'Startup', 'Nota final']);
   const cf = criarAba(ss, ABA.config, ['Chave', 'Valor', 'Descrição']);
-
-  if (cf.getLastRow() < 2) cf.getRange(2, 1, CONFIG_PADRAO.length, 3).setValues(CONFIG_PADRAO);
-  av.getRange('C2:C500').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(SEGMENTOS, true).setAllowInvalid(true).build());
-  av.getRange('D2:D500').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['SIM', 'NÃO'], true).build());
-  st.getRange('D2:D500').setDataValidation(SpreadsheetApp.newDataValidation().requireNumberBetween(0, 10).setAllowInvalid(false).build());
-
-  let msg = 'Planilha configurada.';
-  if (av.getLastRow() < 2) {
-    const codigo = novoCodigo(new Set());
-    av.getRange(2, 1, 1, 4).setValues([[codigo, 'Coordenação da banca', 'Capital Hub', 'SIM']]);
-    msg += '\n\nCódigo de acesso da coordenação: ' + codigo + '\n(está na aba Avaliadores; troque o nome se quiser).';
-  }
-  msg += '\n\nPróximos passos: cadastre as startups na aba Startups e os avaliadores na aba Avaliadores, depois use Banca > Gerar códigos.';
-  ['Página1', 'Sheet1', 'Planilha1'].forEach(n => { const s = ss.getSheetByName(n); if (s && s.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(s); });
-  try { SpreadsheetApp.getUi().alert(msg); } catch (e) { Logger.log(msg); }
+  if (cf.getLastRow() < 2) cf.getRange(2, 1, CONFIG_CHAVES.length, 3).setValues(CONFIG_CHAVES);
+  ['Página1', 'Sheet1', 'Planilha1'].forEach(n => {
+    const s = ss.getSheetByName(n);
+    if (s && s.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(s);
+  });
+  let temUi = true;
+  try { SpreadsheetApp.getUi(); } catch (e) { temUi = false; }
+  if (!temUi) { Logger.log('Planilha configurada. Abra a planilha e use Banca > Definir token da coordenação.'); return; }
+  if (!PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN')) definirToken();
+  SpreadsheetApp.getUi().alert('Planilha configurada. Agora publique o script como App da Web (Implantar > Nova implantação).');
 }
