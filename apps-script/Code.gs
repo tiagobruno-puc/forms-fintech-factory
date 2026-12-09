@@ -18,7 +18,7 @@ const ABA = {
 };
 const N_CRIT = 5;
 const CRITERIOS = [
-  'Cumprimento dos entregáveis de validação',
+  'Evolução e resultados alcançados na validação',
   'Qualidade da evidência de cliente',
   'Refino da proposta de valor',
   'Equipe',

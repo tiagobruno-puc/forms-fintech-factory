@@ -12,7 +12,7 @@ Enquanto `API_URL` estiver vazia em `config.js`, o site abre em **modo demonstra
 
 | # | Critério | O que a banca avalia |
 |---|----------|----------------------|
-| 1 | Cumprimento dos entregáveis de validação | Se a startup avançou nas atividades e etapas de validação previstas no programa (Seção 8) |
+| 1 | Evolução e resultados alcançados na validação | Se a startup apresentou avanços consistentes no desenvolvimento e na validação da solução, e quais resultados, aprendizados e evidências obteve ao longo do programa |
 | 2 | Qualidade da evidência de cliente | Se há evidências consistentes de interação com clientes, testes, feedbacks e necessidades reais |
 | 3 | Refino da proposta de valor | Se há clareza sobre o problema, a solução e o valor entregue |
 | 4 | Equipe | Capacidade técnica, competências complementares, engajamento e dedicação |
