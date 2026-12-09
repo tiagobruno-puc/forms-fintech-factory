@@ -150,7 +150,7 @@ tr.det td{background:var(--soft);padding:12px 14px}
     <img class="ff" src="assets/fintech-factory-develop.png" alt="Fintech Factory, Edição Badesul, Validação Develop">
     <div class="tx">
       <span class="tag">Pitch Day · Banca final</span>
-      <h1>Avaliação dos <b>projetos</b></h1>
+      <h1>Avaliação das <b>soluções</b></h1>
       <p class="sub">Cada avaliador pontua de 1 a 5 os cinco critérios oficiais do edital (item 17). A nota de 0 a 10 e o ranking da banca são calculados automaticamente.</p>
     </div>
     <div class="me" id="me" hidden></div>
@@ -266,7 +266,7 @@ function stat(sid){const n=mine[sid];if(!n)return"";const k=n.s.filter(Boolean).
 function pillTxt(st){return st==="done"?"concluída":st==="part"?"em andamento":"pendente"}
 function renderEval(){
   const g=$("evalGrid");
-  if(!startups.length){g.innerHTML=`<div class="empty">Nenhuma startup cadastrada ainda.${me&&me.admin?" Cadastre os projetos na aba <b>Startups</b> da planilha Google e entre de novo.":" A coordenação da banca vai cadastrar os projetos em breve."}</div>`;return}
+  if(!startups.length){g.innerHTML=`<div class="empty">Nenhuma startup cadastrada ainda.${me&&me.admin?" Cadastre as soluções na aba <b>Startups</b> da planilha Google e entre de novo.":" A coordenação da banca vai cadastrar as soluções em breve."}</div>`;return}
   if(!cur||!startups.find(s=>s.id===cur))cur=startups[0].id;
   const s=startups.find(x=>x.id===cur),n=entry(cur),w=pesos(),tw=w.reduce((a,b)=>a+b,0);
   const list=`<div class="list"><div class="lab">Startups (${startups.length})</div>${startups.map(x=>{const st=stat(x.id);return`<button class="st" data-sid="${esc(x.id)}" aria-current="${x.id===cur}"><span>${esc(x.nome)}</span><span class="pill ${st}">${pillTxt(st)}</span></button>`}).join("")}<button class="btn ghost" id="xlsMine" style="margin-top:14px">Baixar minhas notas (.xlsx)</button></div>`;
