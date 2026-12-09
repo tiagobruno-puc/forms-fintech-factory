@@ -40,7 +40,7 @@ Enquanto `API_URL` estiver vazia em `config.js`, o site fica em **modo demonstra
 2. Abra **Extensões > Apps Script**, apague o conteúdo de `Código.gs`, cole todo o arquivo [`apps-script/Code.gs`](apps-script/Code.gs) e salve.
 3. Volte à aba da planilha e **recarregue a página**. Aparece o menu **Banca**.
 4. Use **Banca > Configurar planilha (primeira vez)** e autorize o acesso quando o Google pedir. Se o menu não fizer nada na primeira vez (só pediu autorização), clique de novo.
-5. Quando pedir, digite o **token da coordenação**. Ele fica guardado nas propriedades do script, fora da planilha e fora deste repositório. Para trocar depois: **Banca > Definir token da coordenação**.
+5. Quando pedir, digite o **token da coordenação** e depois o **token dos avaliadores**. Eles ficam guardados nas propriedades do script, fora da planilha e fora deste repositório. Para trocar depois: **Banca > Definir token da coordenação** ou **Banca > Definir token dos avaliadores**.
 6. Foram criadas as abas **Startups**, **Avaliacoes**, **Ranking** e **Config**.
 
 ### 2. Publicar o script como App da Web
@@ -70,13 +70,13 @@ Em **Settings > Pages**, escolha *Deploy from a branch*, a branch `main` e a pas
 
 ## Uso
 
-- **Avaliadores** entram com **nome completo** e **empresa/organização**. Usando o mesmo nome e empresa (maiúsculas e acentos não importam), voltam às próprias notas em qualquer aparelho.
+- **Avaliadores** entram com **nome completo**, **empresa/organização** e o **token dos avaliadores**, enviado pela coordenação. Usando o mesmo nome e empresa (maiúsculas e acentos não importam), voltam às próprias notas em qualquer aparelho.
 - **Coordenação** entra em *Acesso da coordenação* com o token. Ela vê o **Consolidado da banca** (ranking, notas individuais, download em Excel) e a aba **Configurar**, onde cadastra e remove soluções, informa a nota do ciclo e altera pesos e regras. Tudo é gravado na planilha.
 
 ## Segurança e privacidade
 
-- O token da coordenação nunca fica no site nem no repositório: só o script da planilha o conhece. Depois de 15 tentativas erradas, o acesso por token fica bloqueado por 10 minutos.
-- O login dos avaliadores é por nome e empresa, sem senha. Alguém que digite exatamente o nome e a empresa de outro avaliador consegue ver e alterar as notas dele. Para uma banca fechada isso costuma bastar; se precisar de mais controle, dá para voltar ao modelo de códigos individuais.
+- Os tokens (coordenação e avaliadores) nunca ficam no site nem no repositório: só o script da planilha os conhece. Depois de 15 tentativas erradas, o acesso fica bloqueado por 10 minutos.
+- O token dos avaliadores é o mesmo para toda a banca. Quem tem o token e digita exatamente o nome e a empresa de outro avaliador consegue ver e alterar as notas dele. Para uma banca fechada isso costuma bastar; se precisar de mais controle, dá para voltar ao modelo de códigos individuais.
 - As notas ficam na sua conta Google. O site no GitHub não guarda nenhum dado, só a página.
 - Enquanto a planilha não responde, as notas ficam guardadas no navegador do avaliador e são reenviadas na próxima tentativa.
 

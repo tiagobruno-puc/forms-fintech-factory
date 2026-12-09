@@ -176,9 +176,10 @@ input[type=password],input[type=number]{font:16px Inter,sans-serif;color:var(--i
     <div class="login">
       <form id="loginF" autocomplete="on">
         <h2>Entrar na avaliação</h2>
-        <p>Informe seu nome e a empresa ou organização que você representa na banca.</p>
+        <p>Informe seu nome, a empresa ou organização que você representa na banca e o token enviado pela coordenação.</p>
         <label class="f">Nome completo<input type="text" id="lNome" autocomplete="name" maxlength="100" required></label>
         <label class="f" style="margin-top:12px">Empresa / organização<input type="text" id="lEmpresa" list="orgs" autocomplete="organization" maxlength="100" required></label>
+        <label class="f" style="margin-top:12px">Token de acesso<input type="password" id="lTokenAval" autocomplete="off" maxlength="100" required></label>
         <datalist id="orgs"><option value="Badesul"><option value="Tecnopuc"><option value="Capital Hub"><option value="Investidor"><option value="Especialista de mercado"></datalist>
         <p class="w" style="margin:12px 0 0">Use sempre o mesmo nome e empresa para voltar às suas notas, inclusive em outro aparelho.</p>
         <div class="row" style="margin-top:16px"><button class="btn" type="submit" id="entrar">Entrar</button><span class="w" id="loginMsg" role="status"></span></div>
@@ -264,6 +265,7 @@ function demoApi(x){
   if(x.acao==="entrar"||x.acao==="salvar"){
     if(norm(x.nome).length<3)throw new Error("Informe seu nome completo.");
     if(norm(x.empresa).length<2)throw new Error("Informe a empresa ou organização que você representa.");
+    if(!x.tokenAval)throw new Error("Token dos avaliadores inválido.");
     const id=norm(x.nome)+"|"+norm(x.empresa);
     if(x.acao==="entrar"){const m={};demo.aval.filter(a=>a.id===id).forEach(a=>m[a.sid]=cp(a));return{ok:true,avaliador:{nome:x.nome.trim(),empresa:x.empresa.trim()},startups:cp(demo.startups),config:cp(demo.config),minhas:m}}
     const i=demo.aval.findIndex(a=>a.id===id&&a.sid===x.startupId),row={id,avaliador:x.nome,empresa:x.empresa,sid:x.startupId,s:x.s,c:x.c,rec:x.rec,obs:x.obs};
@@ -486,17 +488,17 @@ function entrouComo(m,quem,sub){
   $("me").hidden=false;$("me").innerHTML=`<b>${esc(quem)}</b><br>${esc(sub)}<br><button class="linkbtn" id="sair">Sair</button>`;
   view=TABS[m][0][0];show();
 }
-async function entrar(nome,empresa){
-  const msg=$("loginMsg"),btn=$("entrar");ident={nome:nome.trim(),empresa:empresa.trim()};
+async function entrar(nome,empresa,tokenAval){
+  const msg=$("loginMsg"),btn=$("entrar");ident={nome:nome.trim(),empresa:empresa.trim(),tokenAval:String(tokenAval||"").trim()};
   msg.textContent="Entrando…";btn.disabled=true;
   try{
     const j=await api("entrar");
-    ident={nome:j.avaliador.nome,empresa:j.avaliador.empresa};startups=j.startups||[];cfg={...DEF,...j.config};mine=j.minhas||{};
+    ident={nome:j.avaliador.nome,empresa:j.avaliador.empresa,tokenAval:ident.tokenAval};startups=j.startups||[];cfg={...DEF,...j.config};mine=j.minhas||{};
     const d=store.get(draftKey())||{};Object.keys(d).forEach(sid=>{if(startups.find(s=>s.id===sid)){mine[sid]=d[sid];pend.add(sid)}});
     store.set("banca_avaliador",ident);msg.textContent="";
     entrouComo("avaliador",ident.nome,ident.empresa);
     if(pend.size)flush();
-  }catch(e){msg.textContent=e.message;ident=null}
+  }catch(e){msg.textContent=e.message;ident=null;store.del("banca_avaliador")}
   btn.disabled=false;
 }
 async function entrarAdmin(t){
@@ -512,14 +514,14 @@ $("me").addEventListener("click",e=>{
   store.del("banca_token",true);if(modo==="avaliador")store.del("banca_avaliador");location.reload();
 });
 let sairArmado=false;
-$("loginF").addEventListener("submit",e=>{e.preventDefault();entrar($("lNome").value,$("lEmpresa").value)});
+$("loginF").addEventListener("submit",e=>{e.preventDefault();entrar($("lNome").value,$("lEmpresa").value,$("lTokenAval").value)});
 $("admF").addEventListener("submit",e=>{e.preventDefault();entrarAdmin($("lToken").value)});
-function demoNote(){return'<div class="note">Modo demonstração: o site ainda não está ligado à planilha Google (preencha API_URL em config.js). Os dados são exemplos e nada é gravado. Qualquer token entra na coordenação.</div>'}
+function demoNote(){return'<div class="note">Modo demonstração: o site ainda não está ligado à planilha Google (preencha API_URL em config.js). Os dados são exemplos e nada é gravado. Qualquer token é aceito.</div>'}
 
 if(DEMO)$("banner").innerHTML=demoNote();
 const salvo=store.get("banca_avaliador"),tok=store.get("banca_token",true);
 if(tok)entrarAdmin(tok);
-else if(salvo&&salvo.nome){$("lNome").value=salvo.nome;$("lEmpresa").value=salvo.empresa||"";entrar(salvo.nome,salvo.empresa||"")}
+else if(salvo&&salvo.nome){$("lNome").value=salvo.nome;$("lEmpresa").value=salvo.empresa||"";if(salvo.tokenAval)entrar(salvo.nome,salvo.empresa||"",salvo.tokenAval)}
 }
 </script>
 </body>

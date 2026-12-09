@@ -4,11 +4,11 @@
  *
  * Como instalar (detalhes no README do repositório):
  * 1. Crie uma planilha Google, abra Extensões > Apps Script, cole este arquivo e salve.
- * 2. Volte à planilha e recarregue a página. Use o menu Banca > Configurar planilha e defina o token da coordenação.
+ * 2. Volte à planilha e recarregue a página. Use o menu Banca > Configurar planilha e defina os tokens.
  * 3. Implantar > Nova implantação > App da Web: executar como "Eu", acesso "Qualquer pessoa".
  * 4. Copie a URL do app da Web para o arquivo config.js do site.
  *
- * O token da coordenação fica nas propriedades do script (não aparece na planilha nem no código).
+ * Os tokens (coordenação e avaliadores) ficam nas propriedades do script (não aparecem na planilha nem no código).
  */
 
 const ABA = { startups: 'Startups', avaliacoes: 'Avaliacoes', ranking: 'Ranking', config: 'Config' };
@@ -100,18 +100,25 @@ function avaliador(req) {
   const empresa = texto(req.empresa).slice(0, 100);
   if (nome.length < 3) throw new Error('Informe seu nome completo.');
   if (empresa.length < 2) throw new Error('Informe a empresa ou organização que você representa.');
+  conferirToken(req.tokenAval, 'EVAL_TOKEN', 'Token dos avaliadores inválido.', 'Token dos avaliadores ainda não definido. Use o menu Banca > Definir token dos avaliadores na planilha.');
   return { id: normalizar(nome) + '|' + normalizar(empresa), nome: nome, empresa: empresa };
 }
 
 function verificarToken(token) {
+  conferirToken(token, 'ADMIN_TOKEN', 'Token de acesso inválido.', 'Token da coordenação ainda não definido. Use o menu Banca > Definir token da coordenação na planilha.');
+}
+
+/** Compara o token enviado com o guardado nas propriedades do script, com limite de tentativas erradas. */
+function conferirToken(token, chave, msgErro, msgFalta) {
   const cache = CacheService.getScriptCache();
-  const falhas = Number(cache.get('falhas_token') || 0);
+  const contador = 'falhas_' + chave;
+  const falhas = Number(cache.get(contador) || 0);
   if (falhas >= 15) throw new Error('Muitas tentativas de token inválido. Aguarde 10 minutos.');
-  const certo = PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN');
-  if (!certo) throw new Error('Token da coordenação ainda não definido. Use o menu Banca > Definir token da coordenação na planilha.');
-  if (String(token || '') !== certo) {
-    cache.put('falhas_token', String(falhas + 1), 600);
-    throw new Error('Token de acesso inválido.');
+  const certo = PropertiesService.getScriptProperties().getProperty(chave);
+  if (!certo) throw new Error(msgFalta);
+  if (String(token || '').trim() !== certo) {
+    cache.put(contador, String(falhas + 1), 600);
+    throw new Error(msgErro);
   }
 }
 
@@ -322,21 +329,29 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Banca')
     .addItem('Configurar planilha (primeira vez)', 'configurar')
     .addItem('Definir token da coordenação', 'definirToken')
+    .addItem('Definir token dos avaliadores', 'definirTokenAvaliadores')
     .addSeparator()
     .addItem('Atualizar ranking', 'atualizarRanking')
     .addToUi();
 }
 
-function definirToken() {
+function pedirToken(chave, titulo, texto) {
   const ui = SpreadsheetApp.getUi();
-  const r = ui.prompt('Token da coordenação',
-    'Digite o token que a coordenação vai usar para entrar no site (mínimo de 8 caracteres). Ele fica guardado nas propriedades do script, fora da planilha.',
-    ui.ButtonSet.OK_CANCEL);
-  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const r = ui.prompt(titulo, texto + ' Mínimo de 8 caracteres. Ele fica guardado nas propriedades do script, fora da planilha.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return false;
   const t = String(r.getResponseText() || '').trim();
-  if (t.length < 8) { ui.alert('O token precisa ter pelo menos 8 caracteres. Nada foi alterado.'); return; }
-  PropertiesService.getScriptProperties().setProperty('ADMIN_TOKEN', t);
-  ui.alert('Token da coordenação salvo.');
+  if (t.length < 8) { ui.alert('O token precisa ter pelo menos 8 caracteres. Nada foi alterado.'); return false; }
+  PropertiesService.getScriptProperties().setProperty(chave, t);
+  ui.alert(titulo + ' salvo.');
+  return true;
+}
+
+function definirToken() {
+  return pedirToken('ADMIN_TOKEN', 'Token da coordenação', 'Digite o token que a coordenação vai usar para entrar no site.');
+}
+
+function definirTokenAvaliadores() {
+  return pedirToken('EVAL_TOKEN', 'Token dos avaliadores', 'Digite o token que os avaliadores vão usar para entrar no site.');
 }
 
 function criarAba(ss, nome, cabecalho) {
@@ -362,7 +377,9 @@ function configurar() {
   });
   let temUi = true;
   try { SpreadsheetApp.getUi(); } catch (e) { temUi = false; }
-  if (!temUi) { Logger.log('Planilha configurada. Abra a planilha e use Banca > Definir token da coordenação.'); return; }
-  if (!PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN')) definirToken();
+  if (!temUi) { Logger.log('Planilha configurada. Abra a planilha e use Banca > Definir token da coordenação e Banca > Definir token dos avaliadores.'); return; }
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('ADMIN_TOKEN')) definirToken();
+  if (!props.getProperty('EVAL_TOKEN')) definirTokenAvaliadores();
   SpreadsheetApp.getUi().alert('Planilha configurada. Agora publique o script como App da Web (Implantar > Nova implantação).');
 }

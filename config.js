@@ -4,5 +4,5 @@
 // PLANILHA_URL (opcional): link da planilha Google, mostrado apenas para a coordenação.
 window.BANCA_CONFIG = {
   API_URL: "",
-  PLANILHA_URL: ""
+  PLANILHA_URL: "https://docs.google.com/spreadsheets/d/1LQUONWDbODN-lrOVnYwij2rQly1rHonxlVyTUtSSbmk/edit"
 };
