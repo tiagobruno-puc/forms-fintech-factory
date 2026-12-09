@@ -83,4 +83,5 @@ Em **Settings > Pages** do repositório, escolha *Deploy from a branch*, a branc
 index.html            site (formulário, consolidado e exportação para Excel)
 config.js             URL do App da Web e da planilha
 apps-script/Code.gs   script da planilha Google (API, ranking, menu, instalação)
+assets/               logo Fintech Factory Develop, logos Badesul e Capital Hub, fundo
 ```

@@ -6,116 +6,152 @@
 <title>Banca Fintech Factory</title>
 <meta name="description" content="Formulário da banca final do Fintech Factory Develop, com notas por critério, cálculo automático e ranking.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="assets/fundo.jpg">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eeee);--mut:light-dark(#5b6266,#9aa8aa);--rule:light-dark(#d9dddf,#26343a);--soft:light-dark(#f3f6f6,#132026);--tl:light-dark(#0b5d63,#4fc1c4);--tlsoft:light-dark(#e2efef,#14353a);--ok:light-dark(#1d6b3a,#62c48a);--warn:light-dark(#a35a00,#f0a64a);--bad:light-dark(#a3261c,#ff8a7e);--onTl:light-dark(#ffffff,#071012)}
+/* Identidade Fintech Factory Develop (Edição Badesul): roxo #241A4E/#3A245F, magenta #8C3D8E,
+   amarelo Develop #FDFB7B, cinza #F5F5F5, Montserrat + Inter, cantos chanfrados do logo, textura digital roxa */
+:root{color-scheme:light dark;
+--deep:#241A4E;--plum:#3A245F;--mag:#8C3D8E;--yel:#FDFB7B;
+--bg:light-dark(#F5F5F5,#120c26);--card:light-dark(#ffffff,#1c1440);--ink:light-dark(#1d1533,#ECE8F5);--mut:light-dark(#5f5873,#b2a8c9);--rule:light-dark(#e0dde8,#3a2f63);--soft:light-dark(#efedf4,#261c50);
+--tl:light-dark(#3A245F,#d6b8ff);--tlsoft:light-dark(#ebe4f5,#2e2160);--onTl:light-dark(#ffffff,#1a1236);--hl:light-dark(#8C3D8E,#c77fca);
+--ok:light-dark(#1d6b3a,#62c48a);--warn:light-dark(#9a5a00,#f0a64a);--bad:light-dark(#a3261c,#ff8a7e);
+--cut:16px;--chamfer:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)))}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 [hidden]{display:none!important}
 .wrap{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-header{border-bottom:2px solid var(--ink);padding-block:28px 0}
-.top{display:flex;justify-content:space-between;align-items:start;gap:16px;flex-wrap:wrap}
-h1{font:400 clamp(30px,4.4vw,46px)/1.05 "Libre Caslon Text",Georgia,serif;letter-spacing:-.02em;margin:0 0 6px}
-h2{font:400 26px/1.15 "Libre Caslon Text",Georgia,serif;margin:0 0 6px;letter-spacing:-.01em}
-h3{font-size:16px;margin:0}
-.sub{color:var(--mut);margin:0 0 18px;max-width:72ch}
-.me{font-size:14px;color:var(--mut);text-align:right}
-.me b{color:var(--ink)}
+header{position:relative;color:#fff;background:var(--deep) url(assets/fundo.jpg) center 40%/cover no-repeat;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}
+header::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(36,26,78,.92) 0%,rgba(36,26,78,.72) 55%,rgba(58,36,95,.35) 100%)}
+header>.wrap{position:relative}
+.bar-top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-block:18px 0;font:600 11px Montserrat,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.8)}
+.logos{display:flex;align-items:center;gap:18px}
+.logos img{height:24px;width:auto;display:block}
+.hero{display:flex;align-items:center;gap:clamp(20px,4vw,48px);padding-block:30px 26px;flex-wrap:wrap}
+.hero .ff{width:clamp(150px,18vw,210px);height:auto;flex:none}
+.hero .tx{flex:1 1 320px}
+h1{font:400 clamp(30px,4.6vw,52px)/1.05 Montserrat,sans-serif;letter-spacing:-.01em;text-transform:uppercase;margin:0 0 10px}
+h1 b{font-weight:800}
+.sub{margin:0;max-width:62ch;font-size:15px;color:rgba(255,255,255,.85)}
+.tag{display:inline-block;background:var(--mag);color:#fff;font:600 12px Montserrat,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;margin-bottom:12px}
+.me{font-size:13px;color:rgba(255,255,255,.85);text-align:right;text-transform:none;letter-spacing:0;font-family:Inter,sans-serif;font-weight:400}
+.me b{color:#fff;font-weight:600}
+.me .linkbtn{color:var(--yel)}
 nav{display:flex;gap:4px;flex-wrap:wrap}
-nav button{font:600 15px Inter,sans-serif;background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;color:var(--mut);cursor:pointer;min-height:44px}
-nav button[aria-selected=true]{color:var(--ink);border-color:var(--tl)}
-nav button:hover{color:var(--ink)}
-.note{margin:0 0 16px;padding:10px 14px;background:var(--soft);border-left:3px solid var(--warn);font-size:14px}
+nav button{font:600 14px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.04em;background:none;border:0;border-bottom:4px solid transparent;padding:12px 14px;color:rgba(255,255,255,.7);cursor:pointer;min-height:44px}
+nav button[aria-selected=true]{color:#fff;border-color:var(--yel)}
+nav button:hover{color:#fff}
+nav button:focus-visible{outline:2px solid var(--yel);outline-offset:-2px}
+h2{font:500 24px/1.2 Montserrat,sans-serif;margin:0 0 6px;color:var(--tl)}
+h3{font:600 16px/1.35 Montserrat,sans-serif;margin:0;color:var(--tl)}
+.note{margin:0 0 16px;padding:10px 14px;background:var(--card);border-left:4px solid var(--warn);font-size:14px}
 .note.err{border-color:var(--bad)}
-main{padding-block:24px 64px}
-.login{max-width:440px;margin:40px auto;border:1px solid var(--rule);border-radius:8px;padding:28px}
+main{padding-block:28px 64px}
+.login{max-width:460px;margin:24px auto;background:var(--card);padding:32px;clip-path:var(--chamfer);--cut:24px}
 .login p{color:var(--mut);font-size:15px}
-.eval{display:grid;gap:28px;grid-template-columns:220px minmax(0,1fr) 280px;align-items:start}
+.eval{display:grid;gap:24px;grid-template-columns:220px minmax(0,1fr) 290px;align-items:start}
+.eval>div:not(.list){background:var(--card);padding:6px clamp(16px,3vw,32px) 10px}
 .list{position:sticky;top:12px;display:flex;flex-direction:column;gap:4px}
-.list .lab{font-size:13px;color:var(--mut);margin-bottom:4px}
-.st{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:6px;cursor:pointer;font-size:15px;min-height:44px}
-.st:hover{background:var(--soft)}.st[aria-current=true]{background:var(--tlsoft);font-weight:600}
-.st:focus-visible{outline:2px solid var(--tl)}
-.pill{font-size:12px;padding:2px 8px;border-radius:99px;white-space:nowrap;border:1px solid var(--rule);color:var(--mut);font-weight:500}
-.pill.done{background:var(--tl);color:var(--onTl);border-color:var(--tl)}
+.list .lab{font:600 12px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin-bottom:4px}
+.st{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;font-size:15px;min-height:44px;background:var(--card)}
+.st:hover{background:var(--tlsoft)}.st[aria-current=true]{background:var(--plum);color:#fff;font-weight:600}
+.st:focus-visible{outline:2px solid var(--hl)}
+.pill{font:600 11px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.03em;padding:2px 7px;white-space:nowrap;border:1px solid var(--rule);color:var(--mut)}
+.st[aria-current=true] .pill{border-color:rgba(255,255,255,.5);color:#fff}
+.pill.done,.st[aria-current=true] .pill.done{background:var(--yel);color:#241A4E;border-color:var(--yel)}
 .pill.part{color:var(--warn);border-color:currentColor}
-.who{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;padding-bottom:18px;border-bottom:1px solid var(--rule)}
+.st[aria-current=true] .pill.part{color:var(--yel);border-color:var(--yel)}
+.who{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;padding-block:22px 18px;border-bottom:1px solid var(--rule)}
+.who h2{font-size:28px;text-transform:uppercase;font-weight:600}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
-input[type=text],input[type=password],textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:9px 10px}
-input:focus,textarea:focus{outline:2px solid var(--tl);outline-offset:-1px}
+input[type=text],textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--rule);padding:9px 10px;border-radius:0}
+input:focus,textarea:focus{outline:2px solid var(--hl);outline-offset:-1px}
 textarea{width:100%;resize:vertical;min-height:64px}
-.crit{padding:22px 0;border-bottom:1px solid var(--rule)}
+.crit{padding:24px 0;border-bottom:1px solid var(--rule)}
+.crit:last-child{border-bottom:0}
 .crit .hd{display:flex;gap:12px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
-.crit .num{font:400 22px "Libre Caslon Text",serif;color:var(--tl);margin-right:6px}
-.crit .q{color:var(--mut);margin:4px 0 12px;font-size:15px}
+.crit .num{display:inline-grid;place-items:center;width:28px;height:28px;background:var(--plum);color:#fff;font:700 15px Montserrat,sans-serif;margin-right:10px;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,7px 100%,0 calc(100% - 7px));vertical-align:2px}
+.crit .q{color:var(--mut);margin:6px 0 14px;font-size:15px}
 .w{font-size:13px;color:var(--mut)}
 .scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.scale button{font:600 18px Inter,sans-serif;min-height:48px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
-.scale button:hover{border-color:var(--tl)}
-.scale button[aria-pressed=true]{background:var(--tl);color:var(--onTl);border-color:var(--tl)}
-.scale button:focus-visible{outline:2px solid var(--tl);outline-offset:2px}
+.scale button{font:700 19px Montserrat,sans-serif;min-height:50px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer}
+.scale button:hover{border-color:var(--hl)}
+.scale button[aria-pressed=true]{background:var(--plum);color:#fff;border-color:var(--plum)}
+.scale button:focus-visible{outline:2px solid var(--hl);outline-offset:2px}
 .scale small{display:block;font:500 11px Inter,sans-serif;opacity:.8}
-.desc{margin:10px 0;padding:10px 12px;background:var(--soft);border-radius:6px;font-size:14px;min-height:44px}
-.desc b{color:var(--tl)}
+.desc{margin:10px 0;padding:10px 12px;background:var(--soft);font-size:14px;min-height:44px}
+.desc b{background:var(--mag);color:#fff;padding:0 5px;font-weight:600}
 details.rub{font-size:14px;margin-bottom:10px}
-details.rub summary{cursor:pointer;color:var(--tl);font-weight:500}
+details.rub summary{cursor:pointer;color:var(--hl);font-weight:600}
 details.rub ol{margin:8px 0 0;padding-left:22px}details.rub li{margin-bottom:4px}
 .rec{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
-.rec button{font:500 15px Inter,sans-serif;padding:10px 16px;border:1px solid var(--rule);border-radius:99px;background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
-.rec button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.tally{position:sticky;top:12px;border:1px solid var(--rule);border-radius:8px;padding:18px}
-.tally .big{font:400 64px/1 "Libre Caslon Text",serif;letter-spacing:-.03em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
-.tally .big span{font-size:20px;color:var(--mut)}
+.rec button{font:600 14px Montserrat,sans-serif;padding:10px 16px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+.rec button[aria-pressed=true]{background:var(--mag);color:#fff;border-color:var(--mag)}
+.rec button:focus-visible{outline:2px solid var(--hl);outline-offset:2px}
+.tally{position:sticky;top:12px;background:var(--deep) url(assets/fundo.jpg) 70% 30%/cover;color:#fff;padding:22px;clip-path:var(--chamfer);--cut:22px;isolation:isolate;overflow:hidden}
+.tally::before{content:"";position:absolute;inset:0;background:rgba(36,26,78,.82);z-index:-1}
+.tally .big{font:400 68px/1 Montserrat,sans-serif;letter-spacing:-.03em;margin:8px 0 4px;font-variant-numeric:tabular-nums;color:var(--yel)}
+.tally .big span{font-size:20px;color:rgba(255,255,255,.7)}
 .cap{font-size:13px;color:var(--mut)}
-.bars{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.tally .cap{color:rgba(255,255,255,.8)}
+.tally>.cap:first-child{font:600 11px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.08em}
+.bars{display:flex;flex-direction:column;gap:10px;margin-top:20px}
 .bar .l{display:flex;justify-content:space-between;font-size:13px;gap:8px}
-.bar .t{height:10px;background:var(--soft);border-radius:2px;margin-top:4px;overflow:hidden}
-.bar .t i{display:block;height:100%;background:var(--tl);transition:width .3s}
-.saved{font-size:13px;color:var(--mut);margin-top:14px;min-height:20px}
-.saved.err{color:var(--bad)}
+.bar .t{height:8px;background:rgba(255,255,255,.15);margin-top:5px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--yel);transition:width .3s}
+.saved{font-size:13px;color:rgba(255,255,255,.8);margin-top:16px;min-height:20px}
+.saved.err{color:#ffb4ab}
+.tally .linkbtn{color:var(--yel)}
 .mobibar{display:none}
-.empty{padding:40px 24px;border:1px dashed var(--rule);border-radius:8px;text-align:center;color:var(--mut);grid-column:1/-1}
+.empty{padding:40px 24px;border:1px dashed var(--rule);text-align:center;color:var(--mut);grid-column:1/-1;background:var(--card)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin:18px 0 22px}
-.kpi{border-top:2px solid var(--ink);padding-top:8px}
-.kpi b{display:block;font:400 32px/1.1 "Libre Caslon Text",serif}
+.kpi{background:var(--card);padding:14px 16px;clip-path:var(--chamfer);--cut:12px}
+.kpi b{display:block;font:300 40px/1.05 Montserrat,sans-serif;color:var(--tl)}
 .kpi span{font-size:13px;color:var(--mut)}
-.scroll{overflow-x:auto}
+.scroll{overflow-x:auto;background:var(--card);padding:4px 12px}
 table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{padding:10px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
-th{font-weight:600;font-size:13px;color:var(--mut);border-bottom:2px solid var(--ink)}
+th{font:600 12px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);border-bottom:2px solid var(--tl)}
 td.n,th.n{text-align:right;white-space:nowrap}
-.rk{font:400 20px "Libre Caslon Text",serif;color:var(--mut)}
+.rk{font:700 22px Montserrat,sans-serif;color:var(--tl)}
 .fin{display:flex;align-items:center;gap:8px;min-width:150px}
-.fin .t{flex:1;height:12px;background:var(--soft);position:relative;border-radius:2px}
-.fin .t i{position:absolute;inset:0 auto 0 0;background:var(--tl);border-radius:2px}
+.fin .t{flex:1;height:12px;background:var(--soft);position:relative}
+.fin .t i{position:absolute;inset:0 auto 0 0;background:var(--mag)}
 .fin .t s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
-.fin b{font-size:16px;width:3.2em;text-align:right}
+.fin b{font:700 16px Montserrat,sans-serif;width:3.2em;text-align:right}
 .sts{font-size:13px;font-weight:600;white-space:nowrap}
 .sts.ok{color:var(--ok)}.sts.no{color:var(--bad)}.sts.wait{color:var(--mut)}
 .flag{display:inline-block;font-size:12px;color:var(--warn);font-weight:600}
 tr.det td{background:var(--soft);padding:12px 14px}
 .dl{font-size:14px}.dl p{margin:4px 0}
-.btn{font:600 15px Inter,sans-serif;padding:10px 16px;border-radius:6px;border:1px solid var(--tl);background:var(--tl);color:var(--onTl);cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
-.btn.ghost{background:var(--bg);color:var(--tl)}
+.btn{font:700 14px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.04em;padding:12px 20px;border:1px solid var(--plum);background:var(--plum);color:#fff;cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+.btn.ghost{background:var(--card);color:var(--tl);border:2px solid var(--tl);clip-path:none}
+.btn:hover{filter:brightness(1.15)}
+.btn:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
 .btn:disabled{opacity:.5;cursor:default}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .method{font-size:14px;color:var(--mut);max-width:80ch;margin-top:26px;border-top:1px solid var(--rule);padding-top:14px}
 .method b{color:var(--ink)}
-.linkbtn{all:unset;cursor:pointer;color:var(--tl);font-weight:500;font-size:13px}
-.linkbtn:focus-visible{outline:2px solid var(--tl)}
-@media(max-width:1080px){.eval{grid-template-columns:200px minmax(0,1fr)}.tally{display:none}.mobibar{display:flex;position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);padding:10px 0;justify-content:space-between;align-items:center;gap:12px}.mobibar b{font:400 28px "Libre Caslon Text",serif}.mobibar .mini{display:flex;gap:3px;align-items:end;height:28px}.mobibar .mini i{width:12px;background:var(--tl);border-radius:1px}}
-@media(max-width:720px){.eval{grid-template-columns:minmax(0,1fr)}.list{position:static;flex-direction:row;flex-wrap:wrap}.list .lab{width:100%}.st{border:1px solid var(--rule);padding:8px 10px}.hide-s{display:none}.me{text-align:left}}
+.linkbtn{all:unset;cursor:pointer;color:var(--hl);font-weight:600;font-size:13px}
+.linkbtn:focus-visible{outline:2px solid var(--hl)}
+#v-co>h2{font-size:28px}
+#v-co>.sub{color:var(--mut);margin:0 0 6px}
+@media(max-width:1080px){.eval{grid-template-columns:200px minmax(0,1fr)}.tally{display:none}.mobibar{display:flex;position:sticky;top:0;z-index:5;background:var(--deep);color:#fff;margin:0 calc(-1*clamp(16px,3vw,32px));padding:10px clamp(16px,3vw,32px);justify-content:space-between;align-items:center;gap:12px}.mobibar .w{color:rgba(255,255,255,.8)}.mobibar b{font:300 28px Montserrat,sans-serif;color:var(--yel)}.mobibar .mini{display:flex;gap:3px;align-items:end;height:28px}.mobibar .mini i{width:12px;background:var(--yel)}.mobibar .linkbtn{color:var(--yel)}}
+@media(max-width:720px){.eval{grid-template-columns:minmax(0,1fr)}.list{position:static;flex-direction:row;flex-wrap:wrap}.list .lab{width:100%}.hide-s{display:none}.me{text-align:left;flex-basis:100%}.bar-top>span{display:none}.hero{padding-block:20px}.hero .ff{width:130px}.logos img{height:20px}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.scale small{display:none}}
 @media(prefers-reduced-motion:reduce){.bar .t i{transition:none}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
-  <div class="top">
-    <div>
-      <h1>Banca final · Fintech Factory Develop</h1>
-      <p class="sub">Edição Badesul · Pitch Day (Edital, item 17). Cada avaliador pontua de 1 a 5 os cinco critérios oficiais; a nota de 0 a 10 e o ranking da banca são calculados automaticamente.</p>
+  <div class="bar-top"><span>Fintech Factory Develop · Edição Badesul</span><div class="logos"><img src="assets/badesul-branco.png" alt="Badesul"><img src="assets/capital-hub-branco.png" alt="Tecnopuc Capital Hub"></div></div>
+  <div class="hero">
+    <img class="ff" src="assets/fintech-factory-develop.png" alt="Fintech Factory, Edição Badesul, Validação Develop">
+    <div class="tx">
+      <span class="tag">Pitch Day · Banca final</span>
+      <h1>Avaliação dos <b>projetos</b></h1>
+      <p class="sub">Cada avaliador pontua de 1 a 5 os cinco critérios oficiais do edital (item 17). A nota de 0 a 10 e o ranking da banca são calculados automaticamente.</p>
     </div>
     <div class="me" id="me" hidden></div>
   </div>
